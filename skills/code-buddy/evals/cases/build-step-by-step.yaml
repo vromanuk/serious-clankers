@@ -1,4 +1,4 @@
-behavior: build-step-by-step
+behavior: design-target-surface-and-decisions-from-first-principles-with-skeptic
 prompt: |
   Continue with code-buddy for S3 upload retries: write the next step, compute_backoff_delay, in src/backoff.rs.
   The workbench at ~/code-buddy/2026-12-03-eval-s3-retry.html already has Pass 1 agreed (retry with capped

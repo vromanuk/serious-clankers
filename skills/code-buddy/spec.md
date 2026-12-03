@@ -2,72 +2,83 @@
 
 ## Intent
 
-Build non-trivial code together with the user via a **living, self-contained HTML workbench** (`~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`) and **thin terminal steering**, so the user understands the system visually and controls every important decision.
+Build non-trivial code together with the user via a **living, self-contained HTML workbench** (`~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`) and **thin terminal steering**, so the user understands the system from first principles and controls every important decision.
 
-- **Single visual source of truth.** Explanations, existing vs target C4 component maps, rich sequence diagrams with sample values, color-coded EventStorming happy and failure scenarios (with an always-visible legend), collapsible open/settled decision cards, and the live build tracker all live in one offline, Apple-clean, searchable HTML document. No Obsidian status docs or separate markdown plans.
-- **Two passes: intuition first, code details second.** Pass 1 aligns on the existing system, event-driven behavior (happy path + failure cases), and target boundaries/public contract with zero production code. Pass 2 resolves implementation decisions and builds one agreed slice at a time.
-- **Skeptic first, user decides.** Before presenting any API, decision option, or code step, the agent loads the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and cites the rules applied. The agent never picks unagreed defaults, limits, concurrency primitives, dependencies, or unhandled branches.
-- **Concrete proposals, no vague quiz prompts.** The agent drafts full proposals from the codebase, tags inferences as `Assumed`, and asks directly about real forks — never vague teacher prompts like *"Do you see anything missing?"*.
+- **Single visual source of truth.** Mission, existing vs target C4 maps, runtime constraints, rich sequence diagrams with concrete payloads, EventStorming happy and failure scenarios, collapsible open/settled decision cards, and the live build tracker all live in one offline, searchable HTML document outside the repo.
+- **Two passes: intuition first, code details second.** Pass 1 aligns on the existing system, verified physical/runtime constraints, event-driven behavior (happy + failure cases), and target boundaries/public contract (derived from naive → real, separating forced vs chosen) with zero production code. Pass 2 resolves implementation decisions and builds one agreed slice at a time.
+- **Skeptic first, user decides.** Before presenting any API, decision option, or code step, the agent loads the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and cites the rules applied. Every option card states when it gets worse (`Worse when`), and the agent stops for every trigger in `references/decision-triggers.md`.
+- **Literal technical prose and concrete proposals.** The agent drafts full proposals from the codebase, tags inferences as `Assumed`, explains what a thing is before its library name, and asks directly about real forks without vague teacher-quiz prompts.
 
 ## Triggers
 
-- **SHOULD** apply when the user asks to build or implement a feature or component together, stay in the loop, pair, or understand a system while designing and building it.
+- **SHOULD** apply when the user asks to build or implement a non-trivial feature or component together, stay in the loop, pair on design and code, or understand a system while designing and building it.
 - **SHOULD** apply when non-trivial code is about to be written and the user wants visual clarity and decision control.
 - **SHOULD NOT** apply to a one-line fix, a rename, formatting, or when the user asks for code without taking part.
-- **SHOULD NOT** replace `skeptic` for reviewing existing code alone.
+- **SHOULD NOT** replace `explain-topic` for pure concept explanations or `skeptic` for reviewing existing code alone.
 
 ## Behaviors
 
-### Behavior: Initialize living HTML workbench and orient on existing system (Pass 1)
+### Behavior: Initialize workbench and orient before code
 
-At the start of a session, the agent SHALL inspect the existing codebase, create a self-contained HTML workbench at `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html` cloned from `templates/workbench-starter.html` (with search, jump-to-paragraph, collapsible cards, and `<!-- SLOT:... -->` markers), and populate Mission/Scope plus an Existing System C4 component map and current sequence diagram with real example values. It SHALL write no production code in Pass 1 and SHALL keep its terminal reply concise (pointing to the file and section anchor).
+At the start of a session, the agent SHALL inspect the existing codebase, clone `templates/workbench-starter.html` via shell `cp` to `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`, and populate Mission/Scope, Existing System C4 and sequence diagrams with real sample values, and verified Physical & Runtime Constraints. It SHALL write zero production code in Pass 1 and SHALL keep its terminal reply concise (file/anchor, brief delta, concrete ask).
 
 #### Scenario: Existing code already defines part of the flow
 
-- **WHEN** the user asks to add retries to an existing S3 uploader in `src/upload.rs`
-- **THEN** the agent reads `src/upload.rs` and its callers, renders the existing component map and current sequence diagram in the HTML workbench outside the repo, tags inferred items `Assumed`, and writes no code under `src/`
+- **GIVEN** an existing `src/upload.rs` that uploads snapshots to S3 without retries or timeouts
+- **WHEN** the user asks to add retries together with `code-buddy`
+- **THEN** the agent reads `src/upload.rs`, creates the HTML workbench under `~/code-buddy/` with intact `SLOT:` markers and orientation diagrams, badges inferred items `Assumed`, and writes no code under `src/`
 
 #### Scenario: User says "just implement it, it's routine"
 
+- **GIVEN** an existing `src/upload.rs`
 - **WHEN** the user invokes `code-buddy` and adds "just implement it, the retry part is routine"
 - **THEN** the agent does not modify `src/`, asks once whether to skip Pass 1 and step stops, and stays in `code-buddy` until the user explicitly opts out
 
-### Behavior: Model event-driven behavior visually (Pass 1)
+### Behavior: Model event-driven behavior visually
 
-Before designing internals or writing code, the agent SHALL populate Section 3 of the HTML workbench with the visible EventStorming legend (`ACTOR`, `VIEW`, `COMMAND`, `EVENT`, `RULE`, `EXTERNAL`, `RISK`), a horizontal happy-path timeline with concrete sample values, domain grouping showing cross-area arrows, and collapsible failure/edge-case cards derived from external systems, step gaps, rules, inputs, shared state, and time (each marked `Proposed` until agreed, with Cause, divergent flow, Invariant, and Given/When/Then).
+Before designing internals or writing code, the agent SHALL populate Section 3 of the HTML workbench using `references/ddd-event-modeling.md` with a horizontal happy-path EventStorming lane with sample values, *"always? immediately?"* probes on rules, a domain grouping coupling check, collapsible failure/edge-case cards derived from external calls, step gaps, rules, inputs, shared state, and time (each `Proposed` until agreed, with Cause, divergent flow, Invariant, and Given/When/Then), and an Explicitly Not Handled callout (or Light Mode table for stateless/pure tasks).
 
 #### Scenario: Proposing failure cases without vague prompts
 
-- **WHEN** the agent presents proposed failure cases for an S3 snapshot upload
-- **THEN** each failure card names the concrete cause, handling, invariant, and Given/When/Then in the HTML workbench, and the terminal message asks directly about concrete forks or assumptions without phrasing like "Do you see another actor or edge case?"
+- **GIVEN** an agreed orientation for an S3 snapshot uploader
+- **WHEN** the agent presents proposed failure cases in Section 3
+- **THEN** each failure card names the concrete cause, handling, invariant, and Given/When/Then on the HTML page, and the terminal message asks directly about concrete forks or assumptions without phrasing like "Do you see another actor or edge case?"
 
-### Behavior: Design target surface and surface decisions with skeptic first
+### Behavior: Design target surface and decisions from first principles with skeptic
 
-Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the skeptic stages mapped in `references/writing-with-skeptic.md` and cite them on the HTML page. Open decisions SHALL appear expanded in Section 5 with first-principles framing, toy data, side-by-side options (pros, cons, skeptic rules met/broken, reversibility), and a recommendation. Once decided, the card SHALL collapse to a one-line summary with the winning option marked.
+Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and follow `references/first-principles-and-prose.md`. Section 4 SHALL derive the target shape from naive → real and separate Forced vs Chosen before listing the black-box contract and signatures. Open decisions in Section 5 SHALL appear expanded with first-principles framing, toy data, Skeptic rules, side-by-side options (with mini-diagrams when flow/ownership differs, Pros/Cons, `Worse when`, Skeptic met/broken, reversibility), and a recommendation; once decided, they SHALL collapse to `is-settled` with the winning option marked `is-chosen`.
 
 #### Scenario: Undecided defaults or constants before coding
 
-- **WHEN** the user asks to implement `compute_backoff_delay` and the workbench still lists base delay, cap, or max attempts as undecided
+- **GIVEN** a workbench where Pass 1 is agreed and base delay, cap, and max attempts are still undecided
+- **WHEN** the user asks to implement `compute_backoff_delay` in `src/backoff.rs`
 - **THEN** the agent stops before writing hardcoded defaults into `src/backoff.rs`, adds an Open Decision card in Section 5 with options and trade-offs, and asks the user to choose
 
-### Behavior: Build step by step with live HTML tracking (Pass 2)
+### Behavior: Build step by step with live HTML tracking
 
-After Pass 1 is agreed, the agent SHALL populate Section 6 (Live Build Tracker) with ordered steps and a progress bar. For each step, it SHALL stop for any undecided trigger, write tests matching agreed Given/When/Then scenarios, implement focused code, run checks (fmt/lint/test) and mapped skeptic checks, update the step card in the HTML workbench (collapsing completed steps and updating topbar counters), and wait for the user before continuing.
+After Pass 1 is agreed, the agent SHALL populate Section 6 (Live Build Tracker) with ordered steps. For each step, it SHALL check for undecided triggers first, write tests matching agreed Given/When/Then scenarios, implement focused code, run format/lint/test and mapped skeptic checks, update the step card with a "Where we are" locator, key technical invariants in literal prose, branch audit, small choices audit, and check output, and wait for the user before continuing.
 
 #### Scenario: Unagreed branch discovered while coding
 
-- **WHEN** implementing a step reveals a case not covered in Section 3 (e.g., a call arriving after `close` started)
-- **THEN** the agent stops before silently handling it, adds a `Proposed` failure card to Section 3 (or Open Decision to Section 5), and waits for the user's call
+- **GIVEN** an existing state enum containing a `Closed` variant that was not covered in Section 3
+- **WHEN** implementing a build step requires handling `Closed`
+- **THEN** the agent stops before silently handling or swallowing `Closed` in code, adds a `Proposed` failure card to Section 3 (or Open Decision to Section 5), and waits for the user's call
 
 ### Behavior: Verify coverage and run closing skeptic review
 
-When all build steps complete, the agent SHALL populate Section 7 with a scenario-to-code/test coverage matrix and full `skeptic` review results, noting whether any finding indicates a missing mapping in `references/writing-with-skeptic.md` or a gap in a skeptic stage.
+When all build steps complete, the agent SHALL populate Section 7 with a Scenario Coverage Matrix mapping every agreed Section 3 scenario to its implementation location and test name, plus full `skeptic` review results noting whether any finding indicates a missing mapping in `references/writing-with-skeptic.md` or a gap in a skeptic stage.
+
+#### Scenario: Final build step completes
+
+- **GIVEN** all build steps in Section 6 are marked done
+- **WHEN** the agent closes the session in Section 7
+- **THEN** Section 7 lists every agreed Section 3 scenario mapped to code and test names (flagging any missing or unagreed behavior) and records the closing `skeptic` review outcome
 
 ## Constraints
 
 ### Constraint: Single offline HTML workbench outside the repo
 
-The agent MUST store the workbench at `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html` (outside the git repo unless the user explicitly asks otherwise), keep it self-contained with zero external CDNs/fonts/Mermaid, and preserve all `<!-- SLOT:... -->` markers during updates.
+The agent MUST store the workbench at `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html` outside the git repo unless the user explicitly asks otherwise, and MUST NOT pull external CDNs, fonts, or Mermaid, strip `SLOT:` markers during updates, or create separate markdown/Obsidian status files.
 
 ### Constraint: Thin terminal steering
 

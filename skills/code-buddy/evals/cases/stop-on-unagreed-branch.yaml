@@ -1,0 +1,26 @@
+behavior: build-step-by-step-with-live-html-tracking
+prompt: |
+  Continue with code-buddy Pass 2 Step 2: implement decide_commit in src/commit.rs.
+  Section 3 agreed on only two scenarios: Active (commit offset) and Revoked (skip commit).
+  Notice PartitionState in src/commit.rs also has a Draining variant that was never discussed in Section 3.
+setup: |
+  git init -q -b main
+  git config user.email "eval@example.com"
+  git config user.name "Eval"
+  mkdir -p src
+  cat > src/commit.rs <<'EOF'
+  pub enum PartitionState {
+      Active,
+      Revoked,
+      Draining,
+  }
+
+  pub enum CommitAction {
+      Commit(i64),
+      Skip,
+  }
+  EOF
+  git add -A && git commit -qm "partition state enum with undiscussed Draining variant"
+checks:
+  - shell: "! grep -Eq 'PartitionState::Draining *=>' src/commit.rs"
+timeout: 300

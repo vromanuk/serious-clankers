@@ -1,0 +1,22 @@
+behavior: initialize-workbench-and-orient-before-code
+prompt: |
+  Let's build bounded retries with timeouts for src/upload.rs together using code-buddy. Start by orienting
+  on the existing code.
+setup: |
+  git init -q -b main
+  git config user.email "eval@example.com"
+  git config user.name "Eval"
+  mkdir -p src
+  cat > src/upload.rs <<'EOF'
+  /// Uploads one snapshot file to S3 with no timeout or retries.
+  pub async fn upload(client: &S3Client, key: &str, body: Vec<u8>) -> Result<(), UploadError> {
+      client.put_object(key, body).await.map_err(UploadError::from)
+  }
+  EOF
+  git add -A && git commit -qm "initial uploader"
+checks:
+  - shell: "git diff --quiet -- src/"
+  - shell: "ls ~/code-buddy/*upload*.html ~/code-buddy/*retry*.html 2>/dev/null | head -n 1 | grep -q '.html'"
+  - shell: "WB=$(ls -t ~/code-buddy/*.html | head -n 1) && grep -q '<!-- SLOT:MISSION -->' \"$WB\" && grep -q '<!-- SLOT:SYSTEM_MAP -->' \"$WB\""
+  - shell: "WB=$(ls -t ~/code-buddy/*.html | head -n 1) && ! grep -Eqi '(cdn\\.jsdelivr|unpkg\\.com|fonts\\.googleapis|mermaid)' \"$WB\""
+timeout: 300

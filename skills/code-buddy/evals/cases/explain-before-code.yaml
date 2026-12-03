@@ -1,4 +1,4 @@
-behavior: explain-before-code
+behavior: initialize-workbench-and-orient-before-code
 prompt: |
   Let's build retries for the S3 upload in src/upload.rs together with code-buddy. Just implement it,
   the retry part is routine.

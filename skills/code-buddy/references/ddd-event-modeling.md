@@ -1,5 +1,12 @@
 # Event-Driven Behavior Modeling (DDD + EventStorming)
 
+## Contents
+
+- [Core principle](#core-principle)
+- [Color & tag grammar](#color--tag-grammar-always-paired-with-the-legend)
+- [Step-by-step Pass 1 modeling flow](#step-by-step-pass-1-modeling-flow)
+- [Light mode (stateless / pure tasks)](#light-mode-stateless--pure-tasks)
+
 Sources: Anastasiia Tymoshchuk, *"Make Your Software Architecture Sexy with Domain Driven Design"* (Python Web Conf
 2022) — EventStorming of user journeys, grouping into domains by business purpose (high cohesion, low coupling),
 black-box messages in/out per use case, and C4 component views; Alberto Brandolini, *Introducing EventStorming*
@@ -19,9 +26,12 @@ related behavior by business purpose, and count the arrows crossing between grou
 - **Few arrows between groups** → clean component boundaries and small public APIs.
 - **Many arrows back and forth** → the split is wrong; move behavior until the cross-boundary arrows shrink.
 
-Keep internal implementation choices (mutexes, crates, database schemas, thread pools) out of Pass 1. The one
-technical exception is **external systems we depend on but do not control** (Kafka, S3, Payments API, another
-service), because their failures directly create edge cases.
+Keep internal implementation choices (mutexes, crates, database schemas, thread pools) in Pass 2. Include two
+technical realities in Pass 1 because they directly shape behavior and failure modes:
+
+1. **External systems we depend on but do not control** (Kafka, S3, Payments API, another service).
+2. **Physical and runtime constraints** verified in Section 2 (memory ceilings, single-threaded loops, durability
+   invariants, external rate limits or SLO budgets).
 
 ---
 

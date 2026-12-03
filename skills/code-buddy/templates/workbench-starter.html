@@ -917,6 +917,79 @@
     .option-meta ul { margin: 0; padding-left: 18px; }
     .option-meta li { margin-bottom: 3px; font-size: 14px; }
 
+    .option-flow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .option-flow-box {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-muted);
+      border: 1px solid var(--line-strong);
+      font-weight: 600;
+    }
+    .option-flow-arrow { color: var(--accent); font-weight: 700; }
+
+    /* Constraints & Forced-vs-Chosen Grid */
+    .constraint-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .constraint-card {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
+    }
+    .constraint-card.is-forced { border-left: 3px solid var(--ink); }
+    .constraint-card.is-chosen { border-left: 3px solid var(--accent); background: #fafdff; }
+    .constraint-card h4 { margin-bottom: 6px; }
+    .constraint-card p:last-child, .constraint-card ul:last-child { margin-bottom: 0; }
+
+    /* Step "Where we are" locator strip */
+    .where-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .where-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .where-node {
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+    .where-node.is-done { background: var(--good-soft); border-color: rgba(27, 127, 70, 0.35); color: var(--good); }
+    .where-node.is-current { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .where-arrow { color: var(--muted); font-family: var(--font-mono); }
+
     /* Tables */
     .data-table {
       width: 100%;
@@ -1009,10 +1082,10 @@
       <span class="topbar-title">{{FEATURE_TITLE}}</span>
       <!-- SLOT:TOPBAR_STATS -->
       <div class="topbar-meta">
-        <span class="stat-pill"><strong>Pass 1</strong> · Orient</span>
-        <span class="stat-pill">Scenarios <strong>0/0</strong></span>
-        <span class="stat-pill">Decisions <strong>0/0</strong></span>
-        <span class="stat-pill">Steps <strong>0/0</strong></span>
+        <span class="stat-pill" id="stat-pass"><strong>Pass 1</strong> · Orient</span>
+        <span class="stat-pill" id="stat-scenarios">Scenarios <strong>0/0</strong></span>
+        <span class="stat-pill" id="stat-decisions">Decisions <strong>0/0</strong></span>
+        <span class="stat-pill" id="stat-steps">Steps <strong>0/0</strong></span>
       </div>
       <!-- /SLOT:TOPBAR_STATS -->
     </div>
@@ -1031,7 +1104,7 @@
         <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
       </div>
       <button id="btn-expand-all" class="btn-subtle" type="button">Expand all</button>
-      <button id="btn-collapse-all" class="btn-subtle" type="button">Collapse all</button>
+      <button id="btn-collapse-all" class="btn-subtle" type="button">Collapse cards</button>
     </div>
   </header>
 
@@ -1206,9 +1279,9 @@
           <!-- SLOT:BUILD_TRACKER -->
           <div class="progress-header">
             <span>Build steps completed</span>
-            <strong>0 / 0</strong>
+            <strong id="build-progress-text">0 / 0</strong>
           </div>
-          <div class="progress-track"><div class="progress-fill" style="width: 0%"></div></div>
+          <div class="progress-track"><div class="progress-fill" id="build-progress-fill" style="width: 0%"></div></div>
           <p>Steps appear here once Pass 1 is agreed. Completed steps collapse into green summary rows; the active step stays open with tests, code walkthrough, Skeptic checks, and small choices audit.</p>
           <!-- /SLOT:BUILD_TRACKER -->
         </div>
@@ -1242,12 +1315,13 @@
       let activeIndex = -1;
       let currentMatches = [];
 
-      /* Build searchable index of headings, paragraphs, list items, and card summaries */
+      /* Build searchable index of headings, paragraphs, list items, diagrams, code, and card summaries */
       function collectIndex() {
         const nodes = document.querySelectorAll(
           ".content h1, .content h2, .content h3, .content h4, " +
           ".content p, .content li, .content details.item-card > summary, " +
-          ".content .callout, .content .gwt-v, .content td"
+          ".content .callout, .content .gwt-v, .content td, " +
+          ".content .es-node, .content .c4-node, .content .option-flow, .content pre code"
         );
         const items = [];
         let uid = 0;
@@ -1411,6 +1485,36 @@
           if (target && target.tagName === "DETAILS") target.open = true;
         });
       });
+
+      /* Auto-sync topbar counters and build progress bar from live DOM cards */
+      function syncLiveStats() {
+        const scenarioCards = Array.from(document.querySelectorAll("#scenarios [data-scenario-tags]"));
+        if (scenarioCards.length) {
+          const agreed = scenarioCards.filter((c) => (c.dataset.scenarioTags || "").split(/\s+/).includes("agreed")).length;
+          const el = document.getElementById("stat-scenarios");
+          if (el) el.innerHTML = "Scenarios <strong>" + agreed + "/" + scenarioCards.length + "</strong>";
+        }
+
+        const decisionCards = Array.from(document.querySelectorAll("#decisions details.item-card"));
+        if (decisionCards.length) {
+          const settled = decisionCards.filter((c) => c.classList.contains("is-settled")).length;
+          const el = document.getElementById("stat-decisions");
+          if (el) el.innerHTML = "Decisions <strong>" + settled + "/" + decisionCards.length + "</strong>";
+        }
+
+        const stepCards = Array.from(document.querySelectorAll("#build-tracker details.item-card"));
+        if (stepCards.length) {
+          const done = stepCards.filter((c) => c.dataset.stepStatus === "done" || c.querySelector(":scope > summary .badge-done")).length;
+          const pct = Math.round((done / stepCards.length) * 100);
+          const statEl = document.getElementById("stat-steps");
+          if (statEl) statEl.innerHTML = "Steps <strong>" + done + "/" + stepCards.length + "</strong>";
+          const textEl = document.getElementById("build-progress-text");
+          if (textEl) textEl.textContent = done + " / " + stepCards.length;
+          const fillEl = document.getElementById("build-progress-fill");
+          if (fillEl) fillEl.style.width = pct + "%";
+        }
+      }
+      syncLiveStats();
 
       /* Active TOC scroll spy */
       const sections = Array.from(document.querySelectorAll(".section-card[id]"));

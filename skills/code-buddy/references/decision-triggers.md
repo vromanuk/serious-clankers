@@ -1,70 +1,79 @@
 # Decision triggers
 
-A decision trigger is a choice the user must make. When one comes up, in any stage, the agent stops, presents it,
-and waits. The build plan records each answer in its decision list. One decision per message.
+A decision trigger is any choice that affects behavior, public contracts, reliability, or non-trivial internals.
+When one comes up in either pass, the agent stops, adds an expanded **Open Decision Card** to Section 5 of the HTML
+workbench (`references/html-visual-kit.md` § 5), and asks in the terminal for the user's call.
+
+---
 
 ## Always stop for
 
 | Kind | Examples |
 |---|---|
-| **Behavior** | Any case `behavior.md` does not cover: a duplicate, a late or missing event, a restart between two steps, a timeout, two calls on the same key, an empty or oversized input. Propose it as an edge case with cause and proposed handling (`../../walk-through-behavior/references/walk-through-steps.md` § 6). |
-| **Default values and constants** | Buffer sizes, timeouts, batch sizes, retry counts, limits. Each needs its reason and what goes wrong if it is much lower or higher. |
-| **Concurrency** | Mutex, channel, actor, or atomic; std or tokio mutex; spawn a task or run inline; the size of a bounded queue. |
-| **State** | Typestate (the caller drives the steps), an enum of states (events decide), or plain fields; what a rejected transition returns. |
-| **Simple or fuller** | The smallest version that meets the need, or a fuller one that covers more cases. |
-| **Skip, defer, or build** | A feature, a check, an edge case, a test, a method nobody calls yet. |
-| **Public API** | Names, signatures, owned or borrowed inputs, error variants, which states the types make impossible. |
-| **Dependencies** | A new crate, a new feature flag on an existing one. |
-| **`unsafe`** | Any `unsafe` block. |
-| **Performance trade-offs** | Extra complexity for speed, fewer allocations, a different data structure. Say whether it is measured. |
-| **Departures** | Anything the behavior notes, the agreed API, or the build plan does not already say. |
-| **Test strategy** | Table, property, snapshot, or service test, and what each proves. |
+| **Behavior not yet agreed** | A duplicate event, late/missing reply, crash between two steps, timeout, concurrent calls on the same key, empty or oversized input. Add it as a `Proposed` failure card in Section 3 with cause, mini-flow, invariant, and proposed handling (`references/ddd-event-modeling.md`). |
+| **Default values and constants** | Buffer sizes, timeouts, batch sizes, retry counts, limits, backoff bases/caps. State what breaks if the number is much lower or much higher. |
+| **Concurrency & lifecycle** | Mutex, channel, semaphore, actor, or atomic; `std` vs `tokio` mutex; spawn task vs run inline; bounded queue size; cancellation behavior. |
+| **State representation** | Typestate (caller drives steps), enum state machine (events decide), or plain fields; what an invalid transition returns. |
+| **Scope trade-offs** | Smallest version that meets today's need vs a fuller design; skipping or deferring an edge case, check, or method. |
+| **Public API** | Type/method names, signatures, owned vs borrowed inputs, error variants, states made impossible by types. |
+| **Dependencies & `unsafe`** | Any new crate, feature flag, or `unsafe` block. |
+| **Performance trade-offs** | Added complexity for speed, fewer allocations, or a specialized data structure (state whether measured or assumed). |
+| **Departures & problems** | Anything not covered by agreed scenarios/API; a failing lint/test that cannot be fixed within the agreed design; a library behaving differently than assumed. |
 | **Files outside the change** | Build files, CI, config, other crates, docs. |
-| **Problems** | An ambiguity in the request or the notes, a failing check that cannot be fixed within the agreed design, a library that does not behave as assumed. Report what was found and why it matters, then propose options. |
 
-## Not triggers
+---
 
-Imports, derives, re-exports, plain getters, and local names that follow the naming rules. List them under
-"Choices I made without asking" in the next code step, so nothing appears unannounced.
+## Not triggers (do not stop for these)
 
-## How to present a decision
+Imports, standard derives, private helper decomposition that preserves agreed behavior, formatting, and obvious
+local variable names following `skeptic-naming`. List them in one line under **"Small choices made without asking"**
+inside the step's Build Tracker card so nothing lands silently.
 
-In the question format of `explanation-format.md`. The decision part:
+---
 
-1. **What is being decided, and why it matters**, in one or two plain sentences.
-2. **A diagram**, when the options differ in flow, ownership, or states.
-3. **Options, recommended first.** For each: what it is, pros, cons, what it gains, when it is worse, which skeptic
-   rule it meets or breaks.
-4. **Why the recommendation, and why not the others**, in a sentence or two.
-5. **How hard it is to change later:** easy (private, one place) or costly (public API, data format).
-6. Stop and wait. "Do nothing" is not an option.
+## How to present a decision (HTML + thin terminal)
 
-Example:
+### On the HTML page (Section 5 — expanded `is-open-decision` card)
 
-```text
-Where send results go
+1. **First principles (2–3 sentences):** What must be true, which constraint forces it, and what breaks without it.
+2. **Concrete toy example:** Small real values illustrating the problem.
+3. **Skeptic rules that apply:** Load the mapped stages from `references/writing-with-skeptic.md` first and list the
+   rules shaping the options.
+4. **Side-by-side Option Cards (A / B / C, recommended first):** Each card gives:
+   - What it does (with a small diagram/flow when the options differ in ownership, state, or concurrency)
+   - Pros & cons
+   - Which Skeptic rule it meets or breaks
+   - **Reversibility:** easy (private, one place) vs costly (public API, wire/storage format)
+   - Never include a fake *"do nothing"* option.
+5. **Clear recommendation** explaining why the winner beats the alternatives.
 
-Each send's result has to reach the caller. This decides what runs on librdkafka's single poll thread, which
-serves every send.
+### In the terminal (3–5 lines)
 
-  caller task ──send──► librdkafka ──► poll thread ──► ?
-
-A. A future per send (recommended): the poll thread only wakes the caller's task; the caller's own code runs
-   on its task.
-   + caller code never slows other sends   − one small allocation per send
-B. A callback per send: the poll thread runs the caller's code.
-   + no future to hold   − one slow callback delays every send (Java and franz-go both warn about this)
-
-Recommend A: the poll thread is shared by every caller, so caller code stays off it.
-Change later: costly (public API).
-
-Your call?
-```
-
-## Recording
-
-Add each answer to the build plan's decision list in one line: a short title, the choice, and the reason.
+State which anchor was updated, summarize the recommendation in one sentence, and ask directly for the choice:
 
 ```text
-Where send results go: a future per send, not callbacks; keeps caller code off the shared poll thread.
+Updated ~/code-buddy/2026-12-03-telemetry-s3-retry.html (#decision-buffer-wait).
+Decision: How a send waits for buffer room.
+- A (Recommended): tokio Semaphore (fair, cancel-safe, 4 GiB single-send cap)
+- B: Mutex<usize> + Notify (no 4 GiB cap, custom wake-up/cancel-safety complexity)
+Pick A, B, or tell me what to change.
 ```
+
+### After the user decides
+
+1. Collapse the decision card (`is-settled`, remove `open`).
+2. Put the final choice and one-line reason in `<summary>` (e.g., `✓ Buffer backpressure → tokio Semaphore — fair waiting & cancel safety built in`).
+3. Mark the chosen `.option-card` with `is-chosen`.
+4. Update the topbar `Decisions` pill.
+
+---
+
+## Cadence rules
+
+- **Pass 1 (Scenarios & Assumptions):** You may add a cohesive group of proposed failure scenarios (e.g., 3–6 failure
+  cards for one action) to Section 3 in one turn so the user can see the whole picture visually and reply in one
+  message (*"agree 1–3, retry on 4, drop 5"*).
+- **Architecture, Public API & Pass 2 Decisions:** Present **one open decision at a time** unless two choices are
+  tightly coupled and cannot be evaluated separately.
+- **No quiz/teacher phrasing:** Never ask *"Do you see anything missing?"* or *"Can you spot the edge case?"*.
+  Propose your best complete model, badge inferences as `Assumed`, and ask directly about concrete forks.

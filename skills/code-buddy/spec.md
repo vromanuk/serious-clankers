@@ -2,111 +2,91 @@
 
 ## Intent
 
-Write code together with the user so that the user's understanding grows; the code is the way there, not the goal. A piece is done when the user can explain what it does, predict how it behaves in an edge case, and say why the other options lost.
+Build non-trivial code together with the user via a **living, self-contained HTML workbench** (`~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`) and **thin terminal steering**, so the user understands the system visually and controls every important decision.
 
-- **Explain before code.** Every decision is explained from first principles (what must be true, which constraint forces it, what breaks without it), with a small example, real alternatives, and plain-text diagrams of flows, states, and ownership. Code comes only after the user decides.
-- **Skeptic first.** Before presenting an API, a design option, or code, the agent loads the skeptic stages for that kind of piece and names the rules used, so the user sees which conventions shaped it. Skeptic stays the only source of the rules.
-- **The user is in charge of every decision.** The agent writes the code, and only what the agreed behavior, API, and build plan say. It adds no default, limit, handling, or method the user has not agreed. On any ambiguity or problem it stops, reports, proposes options, and waits.
-
-Six stages: agree on the need, walk through the behavior (`walk-through-behavior`), design the API, plan the build, build step by step, review and check understanding.
+- **Single visual source of truth.** Explanations, existing vs target C4 component maps, rich sequence diagrams with sample values, color-coded EventStorming happy and failure scenarios (with an always-visible legend), collapsible open/settled decision cards, and the live build tracker all live in one offline, Apple-clean, searchable HTML document. No Obsidian status docs or separate markdown plans.
+- **Two passes: intuition first, code details second.** Pass 1 aligns on the existing system, event-driven behavior (happy path + failure cases), and target boundaries/public contract with zero production code. Pass 2 resolves implementation decisions and builds one agreed slice at a time.
+- **Skeptic first, user decides.** Before presenting any API, decision option, or code step, the agent loads the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and cites the rules applied. The agent never picks unagreed defaults, limits, concurrency primitives, dependencies, or unhandled branches.
+- **Concrete proposals, no vague quiz prompts.** The agent drafts full proposals from the codebase, tags inferences as `Assumed`, and asks directly about real forks — never vague teacher prompts like *"Do you see anything missing?"*.
 
 ## Triggers
 
-- **SHOULD** apply when the user asks to build or implement a feature or component together, to stay in the loop, to pair, or to get an implementation plan.
-- **SHOULD** apply when non-trivial code is about to be written and the user wants to understand it and make the decisions.
+- **SHOULD** apply when the user asks to build or implement a feature or component together, stay in the loop, pair, or understand a system while designing and building it.
+- **SHOULD** apply when non-trivial code is about to be written and the user wants visual clarity and decision control.
 - **SHOULD NOT** apply to a one-line fix, a rename, formatting, or when the user asks for code without taking part.
-- **SHOULD NOT** replace skeptic for reviewing code that already exists.
+- **SHOULD NOT** replace `skeptic` for reviewing existing code alone.
 
 ## Behaviors
 
-### Behavior: Agree on the need
+### Behavior: Initialize living HTML workbench and orient on existing system (Pass 1)
 
-The agent SHALL restate the real need in one sentence, the scope, what is out of scope, and who uses it, answering from the code where it can and asking the user one question per message where it cannot. It SHALL write no code in stages 1 to 4, and SHALL offer plan mode for them when the tool has one.
+At the start of a session, the agent SHALL inspect the existing codebase, create a self-contained HTML workbench at `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html` cloned from `templates/workbench-starter.html` (with search, jump-to-paragraph, collapsible cards, and `<!-- SLOT:... -->` markers), and populate Mission/Scope plus an Existing System C4 component map and current sequence diagram with real example values. It SHALL write no production code in Pass 1 and SHALL keep its terminal reply concise (pointing to the file and section anchor).
 
-#### Scenario: The code answers the question
+#### Scenario: Existing code already defines part of the flow
 
-- **WHEN** the scope depends on whether the crate already has a retry helper
-- **THEN** the agent reads the crate and states what it found instead of asking the user
+- **WHEN** the user asks to add retries to an existing S3 uploader in `src/upload.rs`
+- **THEN** the agent reads `src/upload.rs` and its callers, renders the existing component map and current sequence diagram in the HTML workbench outside the repo, tags inferred items `Assumed`, and writes no code under `src/`
 
-### Behavior: Walk through the behavior
+#### Scenario: User says "just implement it, it's routine"
 
-The agent SHALL run `walk-through-behavior` before designing the API, and SHALL build the API, the tests, and the edge-case handling only from the agreed `behavior.md`.
+- **WHEN** the user invokes `code-buddy` and adds "just implement it, the retry part is routine"
+- **THEN** the agent does not modify `src/`, asks once whether to skip Pass 1 and step stops, and stays in `code-buddy` until the user explicitly opts out
 
-#### Scenario: The user asks for the API first
+### Behavior: Model event-driven behavior visually (Pass 1)
 
-- **WHEN** the user asks to see the struct before the walk-through
-- **THEN** the agent says the API is derived from the behavior notes and asks whether to skip the walk-through, and follows the user's answer
+Before designing internals or writing code, the agent SHALL populate Section 3 of the HTML workbench with the visible EventStorming legend (`ACTOR`, `VIEW`, `COMMAND`, `EVENT`, `RULE`, `EXTERNAL`, `RISK`), a horizontal happy-path timeline with concrete sample values, domain grouping showing cross-area arrows, and collapsible failure/edge-case cards derived from external systems, step gaps, rules, inputs, shared state, and time (each marked `Proposed` until agreed, with Cause, divergent flow, Invariant, and Given/When/Then).
 
-### Behavior: Design the API with skeptic first
+#### Scenario: Proposing failure cases without vague prompts
 
-Before presenting the API, the agent SHALL load the skeptic stages that `references/writing-with-skeptic.md` maps to the public API and list them under the skeptic rules that apply. It SHALL derive methods from actions, result types from events, and queries from reads in `behavior.md`, write signatures without bodies, and present each choice a caller would notice as its own decision, one per message.
+- **WHEN** the agent presents proposed failure cases for an S3 snapshot upload
+- **THEN** each failure card names the concrete cause, handling, invariant, and Given/When/Then in the HTML workbench, and the terminal message asks directly about concrete forks or assumptions without phrasing like "Do you see another actor or edge case?"
 
-#### Scenario: A method nobody needs
+### Behavior: Design target surface and surface decisions with skeptic first
 
-- **WHEN** the agent considers adding a `flush` method that no action in `behavior.md` calls for
-- **THEN** it presents adding it as a decision with options and does not add it unless the user agrees
+Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the skeptic stages mapped in `references/writing-with-skeptic.md` and cite them on the HTML page. Open decisions SHALL appear expanded in Section 5 with first-principles framing, toy data, side-by-side options (pros, cons, skeptic rules met/broken, reversibility), and a recommendation. Once decided, the card SHALL collapse to a one-line summary with the winning option marked.
 
-### Behavior: Explain before code
+#### Scenario: Undecided defaults or constants before coding
 
-For each step of the build, the agent SHALL first send the question: where we are, the problem from first principles, a small example, the skeptic rules that apply, two or three alternatives with a diagram each when their shapes differ (each saying which skeptic rule it meets or breaks), and one decision, ending with "Your call?". It SHALL send the code only in the next message, after the user decides. It SHALL follow `../explain-diff/references/shape.md` for first principles, examples, and alternatives, and use plain technical words and plain names, never codes such as C1 or D4.
+- **WHEN** the user asks to implement `compute_backoff_delay` and the workbench still lists base delay, cap, or max attempts as undecided
+- **THEN** the agent stops before writing hardcoded defaults into `src/backoff.rs`, adds an Open Decision card in Section 5 with options and trade-offs, and asks the user to choose
 
-#### Scenario: A concurrency choice
+### Behavior: Build step by step with live HTML tracking (Pass 2)
 
-- **WHEN** the step needs a way to make sends wait for buffer room
-- **THEN** the agent explains why memory must be bounded, shows a small example with byte counts, names the skeptic-async and skeptic-complexity rules that apply, compares a semaphore with a mutex and notify with a diagram each, and stops with "Your call?" before writing any code
+After Pass 1 is agreed, the agent SHALL populate Section 6 (Live Build Tracker) with ordered steps and a progress bar. For each step, it SHALL stop for any undecided trigger, write tests matching agreed Given/When/Then scenarios, implement focused code, run checks (fmt/lint/test) and mapped skeptic checks, update the step card in the HTML workbench (collapsing completed steps and updating topbar counters), and wait for the user before continuing.
 
-#### Scenario: Every decision for the step is already recorded
+#### Scenario: Unagreed branch discovered while coding
 
-- **WHEN** the build plan already records every decision for a step
-- **THEN** the agent says so in one line and sends the code step directly
+- **WHEN** implementing a step reveals a case not covered in Section 3 (e.g., a call arriving after `close` started)
+- **THEN** the agent stops before silently handling it, adds a `Proposed` failure card to Section 3 (or Open Decision to Section 5), and waits for the user's call
 
-### Behavior: Build step by step
+### Behavior: Verify coverage and run closing skeptic review
 
-The code step SHALL contain the skeptic rules used, tests from the agreed Given/When/Then cases, the code for that piece only (about 60 lines), how it works, the edge cases handled with the line in `behavior.md` each comes from, the branches in decision code with no matching case or decision, the choices made without asking, and the check results, ending with "Continue?". The agent SHALL NOT go further until the user answers.
-
-#### Scenario: A branch the behavior notes do not cover
-
-- **WHEN** the code needs a branch for a send that arrives after `close` started, and `behavior.md` has no such case
-- **THEN** the agent stops before writing it, proposes the case with cause and handling, and writes it only after the user agrees
-
-#### Scenario: A check fails
-
-- **WHEN** clippy fails in a way that can only be fixed by changing an agreed signature
-- **THEN** the agent reports the failure and why it needs a design change, proposes options, and waits
-
-### Behavior: Review and check understanding
-
-When the build is done, the agent SHALL run the full skeptic review, check the code against `behavior.md` for what is missing, not agreed, or does not match, and ask three questions where the user predicts what the code does, taken from the behavior notes. For each review finding, it SHALL say whether a stage was not loaded for that kind of piece, and propose a fix to the map in `references/writing-with-skeptic.md`, or whether the stage has no rule for it, and propose a change to that stage. It SHALL change either only when the user agrees.
-
-#### Scenario: The user's prediction differs from the code
-
-- **WHEN** the user predicts that sends fail at once while the broker is down, and the code makes them wait
-- **THEN** the agent shows the lines that make sends wait and the edge case in `behavior.md` they come from, and asks whether the code or the behavior notes should change
+When all build steps complete, the agent SHALL populate Section 7 with a scenario-to-code/test coverage matrix and full `skeptic` review results, noting whether any finding indicates a missing mapping in `references/writing-with-skeptic.md` or a gap in a skeptic stage.
 
 ## Constraints
 
+### Constraint: Single offline HTML workbench outside the repo
+
+The agent MUST store the workbench at `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html` (outside the git repo unless the user explicitly asks otherwise), keep it self-contained with zero external CDNs/fonts/Mermaid, and preserve all `<!-- SLOT:... -->` markers during updates.
+
+### Constraint: Thin terminal steering
+
+The agent MUST NOT dump full ASCII diagrams or multi-page explanations into the terminal when updating the HTML workbench; terminal replies stay concise (updated path/anchor, brief delta, concrete decision or confirmation ask).
+
 ### Constraint: No unagreed decisions
 
-The agent MUST NOT pick a default, a limit, a dependency, a concurrency primitive, a simpler or fuller solution, or whether to skip something, and MUST NOT handle a case or add behavior that the behavior notes and the user's answers do not contain.
+The agent MUST NOT pick a default, limit, timeout, dependency, concurrency primitive, `unsafe` block, or unagreed edge-case handling without the user's decision.
 
 ### Constraint: Stop on problems
 
-The agent MUST NOT continue past an ambiguity, a missing decision, or a problem it cannot solve within the agreed design. It stops, reports what it found and why it matters, proposes options, and waits.
+The agent MUST NOT continue past an ambiguity, missing decision, or failing check that requires changing the agreed design; it stops, updates the workbench with options, and waits.
 
-### Constraint: One decision at a time
+### Constraint: No vague Socratic prompts
 
-The agent MUST NOT put two decisions in one message, or continue past a stop because the step looks routine.
-
-### Constraint: Agreed design
-
-The agent MUST NOT change the agreed behavior, API, or build plan without asking.
+The agent MUST NOT ask vague quiz questions like "Do you see another actor, step, or rule?" or force an end-of-session quiz without the user opting in.
 
 ### Constraint: No commits
 
 The agent MUST NOT commit or push unless the user asks.
-
-### Constraint: Plain diagrams
-
-The agent MUST NOT draw diagrams in Mermaid or another diagram language; it draws them as plain text or ASCII.
 
 <!-- skillet-version: 1.8.0 -->

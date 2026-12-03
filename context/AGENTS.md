@@ -160,8 +160,7 @@ Load when the job matches — not always-on:
 | `skeptic-async` | Async Rust review (Tokio-first): cancellation, blocking, shared state, task lifetimes, load, performance — extra skeptic section when the diff has async code |
 | `skeptic-solid` | SOLID for Rust types and traits, package principles for crates (cohesion, coupling, instability/abstractness), CUPID as the counterweight — extra skeptic section when the diff changes design structure |
 | `design-components` | Design or grow a job-shaped component (one public struct, pure core) |
-| `code-buddy` | Build code together with the user, for the user's understanding: agree on the need, walk through the behavior, design the API, plan the build, build step by step, review and check understanding; explains before code, loads skeptic before presenting any API or code, every decision the user's |
-| `walk-through-behavior` | Walk through what a feature does before any API or code: actors, journeys as events, outside systems and rules, areas, in and out of each action, happy path and edge cases |
+| `code-buddy` | Build code together with the user via a living HTML workbench (`~/code-buddy/`) + thin terminal steering: Pass 1 models the existing system (C4 + sequence), EventStorming happy/failure scenarios, and target API; Pass 2 tracks skeptic-backed decisions and step-by-step implementation |
 | `unit-tests` | Write or review unit tests |
 | `observability` | Write or review production telemetry and alert rules (Rust-first) |
 | `grafana-dashboards` | Build or review Grafana dashboards (RED per component) |

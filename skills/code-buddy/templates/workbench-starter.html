@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Buddy — {{FEATURE_TITLE}}</title>
+  <style>
+    :root {
+      /* Apple-inspired neutral surfaces & ink */
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fbfbfd;
+      --surface-muted: #f0f0f3;
+      --ink: #1d1d1f;
+      --ink-secondary: #424245;
+      --muted: #6e6e73;
+      --line: rgba(29, 29, 31, 0.1);
+      --line-strong: rgba(29, 29, 31, 0.18);
+
+      /* Accent & semantic states */
+      --accent: #0071e3;
+      --accent-soft: #eaf3ff;
+      --good: #1b7f46;
+      --good-soft: #e8f7ee;
+      --warn: #9a5b00;
+      --warn-soft: #fff4df;
+      --bad: #c92a2a;
+      --bad-soft: #fdecec;
+      --purple: #6b46c1;
+      --purple-soft: #f3efff;
+
+      /* EventStorming semantic tokens (always paired with explicit text tags) */
+      --es-actor-bg: #fff8db;
+      --es-actor-bd: #e6c656;
+      --es-actor-tx: #664d03;
+
+      --es-view-bg: #ebf9ef;
+      --es-view-bd: #7bc793;
+      --es-view-tx: #14532d;
+
+      --es-cmd-bg: #eaf3ff;
+      --es-cmd-bd: #7ab3f5;
+      --es-cmd-tx: #0a448c;
+
+      --es-event-bg: #fff1e6;
+      --es-event-bd: #f0a86b;
+      --es-event-tx: #7c3406;
+
+      --es-rule-bg: #f4effe;
+      --es-rule-bd: #b79ced;
+      --es-rule-tx: #4c2889;
+
+      --es-ext-bg: #fceef5;
+      --es-ext-bd: #e296bc;
+      --es-ext-tx: #7b1e4d;
+
+      --es-risk-bg: #fdecec;
+      --es-risk-bd: #e68282;
+      --es-risk-tx: #8c1d1d;
+
+      /* Typography (Apple HIG / News reading scale) */
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.03);
+      --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.07);
+      --topbar-h: 64px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--topbar-h) + 24px);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Typography & measure */
+    h1, h2, h3, h4 {
+      font-family: var(--font-display);
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+      margin: 0;
+    }
+    h1 { font-size: 30px; font-weight: 700; }
+    h2 { font-size: 22px; font-weight: 650; }
+    h3 { font-size: 18px; font-weight: 600; }
+    h4 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+
+    p, li { color: var(--ink-secondary); }
+    p { margin: 0 0 14px; max-width: 68ch; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; max-width: 68ch; }
+    li { margin-bottom: 6px; }
+    strong { color: var(--ink); font-weight: 600; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-muted);
+      color: var(--ink);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    pre {
+      margin: 12px 0;
+      padding: 16px 18px;
+      background: #1d1d1f;
+      color: #f5f5f7;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+      white-space: pre-wrap;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+    /* Sticky Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: var(--topbar-h);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .topbar-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 320px;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .stat-pill strong { color: var(--ink); }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+
+    /* Search widget */
+    .search-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .search-input {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 8px 42px 8px 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      max-height: 380px;
+      overflow-y: auto;
+      display: none;
+      z-index: 60;
+    }
+    .search-results.is-open { display: block; }
+
+    .search-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 14px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .search-item:last-child { border-bottom: 0; }
+    .search-item:hover, .search-item.is-active { background: var(--accent-soft); }
+    .search-item-section {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .search-item-text {
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .search-item mark {
+      background: #fff0a6;
+      color: var(--ink);
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .search-empty {
+      padding: 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .btn-subtle {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 7px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-subtle:hover { background: var(--surface-muted); color: var(--ink); }
+
+    /* Main Shell Layout */
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* Sticky Left TOC */
+    .toc {
+      position: sticky;
+      top: calc(var(--topbar-h) + 24px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .toc-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 6px 8px;
+    }
+    .toc-group-label:first-child { margin-top: 2px; }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      transition: background 0.12s, color 0.12s;
+    }
+    .toc-link:hover { background: var(--surface-muted); color: var(--ink); text-decoration: none; }
+    .toc-link.is-current { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+    .toc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      flex-shrink: 0;
+    }
+    .toc-dot.is-done { background: var(--good); }
+    .toc-dot.is-active { background: var(--accent); }
+    .toc-dot.is-open { background: var(--warn); }
+
+    /* Main Column */
+    .content {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Hero Header */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-summary {
+      margin-top: 10px;
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 68ch;
+    }
+
+    .pass-stepper {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .pass-pill {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .pass-pill.is-active { border-color: var(--accent); background: var(--accent-soft); }
+    .pass-pill.is-done { border-color: rgba(27, 127, 70, 0.35); background: var(--good-soft); }
+    .pass-pill-title { font-size: 14px; font-weight: 650; color: var(--ink); }
+    .pass-pill-sub { font-size: 12.5px; color: var(--muted); }
+
+    /* Pass Divider Banners */
+    .pass-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 4px 0;
+    }
+    .pass-banner-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Section Cards & Collapsibles */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .section-card > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 20px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      user-select: none;
+      background: var(--surface);
+    }
+    .section-card > summary::-webkit-details-marker { display: none; }
+    .section-card > summary:hover { background: var(--surface-subtle); }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .section-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-muted);
+      padding: 3px 8px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .section-chevron {
+      color: var(--muted);
+      font-size: 14px;
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+    .section-card[open] > summary .section-chevron { transform: rotate(90deg); }
+
+    .section-body {
+      padding: 4px 26px 26px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Nested collapsible cards (scenarios, decisions, build steps) */
+    details.item-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    details.item-card:last-child { margin-bottom: 0; }
+
+    details.item-card > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+    details.item-card > summary::-webkit-details-marker { display: none; }
+    details.item-card > summary:hover { background: rgba(0, 0, 0, 0.02); }
+
+    details.item-card.is-open-decision {
+      border-color: rgba(0, 113, 227, 0.45);
+      background: #ffffff;
+      box-shadow: 0 2px 12px rgba(0, 113, 227, 0.08);
+    }
+    details.item-card.is-settled {
+      background: var(--surface-subtle);
+    }
+
+    .item-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .item-title {
+      font-weight: 600;
+      font-size: 15.5px;
+      color: var(--ink);
+    }
+    .item-summary-note {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .item-body {
+      padding: 16px 18px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    /* Badges & Status Pills */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .badge-agreed, .badge-done, .badge-verified { background: var(--good-soft); color: var(--good); }
+    .badge-proposed, .badge-open, .badge-assumed { background: var(--warn-soft); color: var(--warn); }
+    .badge-active { background: var(--accent-soft); color: var(--accent); }
+    .badge-failure, .badge-breaks { background: var(--bad-soft); color: var(--bad); }
+    .badge-muted, .badge-pending, .badge-not-handled { background: var(--surface-muted); color: var(--muted); }
+
+    /* Callouts */
+    .callout {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      margin: 14px 0;
+      font-size: 15px;
+      max-width: 72ch;
+    }
+    .callout.is-warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.is-good { border-left-color: var(--good); background: var(--good-soft); }
+    .callout.is-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+    .callout-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+
+    /* C4 Component Diagram */
+    .diagram-frame {
+      margin: 16px 0;
+      padding: 20px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+    }
+    .diagram-caption {
+      font-size: 12.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .c4-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .c4-node {
+      background: var(--surface);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .c4-node.is-existing { border-color: var(--line-strong); }
+    .c4-node.is-modified { border-color: var(--accent); background: #f8fbff; }
+    .c4-node.is-new { border-color: var(--good); background: #f6fcf8; }
+    .c4-node.is-external { border-style: dashed; border-color: var(--es-ext-bd); background: var(--es-ext-bg); }
+    .c4-node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .c4-node-title { font-weight: 650; font-size: 15px; color: var(--ink); }
+    .c4-node-role { font-size: 13.5px; color: var(--ink-secondary); line-height: 1.45; }
+    .c4-node-owns {
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .c4-edges {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .c4-edge {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .c4-edge-arrow { color: var(--accent); font-weight: 700; font-family: var(--font-mono); }
+
+    /* Rich Sequence Diagram */
+    .seq-diagram {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .seq-actors {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .seq-actor-pill {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+    }
+    .seq-actor-pill.is-external {
+      border-style: dashed;
+      border-color: var(--es-ext-bd);
+      background: var(--es-ext-bg);
+      color: var(--es-ext-tx);
+    }
+
+    .seq-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-width: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .seq-step {
+      display: grid;
+      grid-template-columns: 28px minmax(120px, 180px) auto minmax(120px, 180px) minmax(180px, 1fr);
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+    }
+    .seq-step.is-failure { border-color: var(--es-risk-bd); background: var(--es-risk-bg); }
+    .seq-step.is-recovery { border-color: rgba(27, 127, 70, 0.35); background: var(--good-soft); }
+    .seq-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .seq-from, .seq-to { font-weight: 600; color: var(--ink); }
+    .seq-dir { font-family: var(--font-mono); color: var(--accent); font-weight: 700; }
+    .seq-step.is-failure .seq-dir { color: var(--bad); }
+    .seq-msg { color: var(--ink-secondary); }
+    .seq-payload {
+      display: inline-block;
+      margin-left: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* EventStorming Legend & Horizontal Timeline */
+    .es-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+    .es-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .es-lane-wrap {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .es-lane {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      min-width: max-content;
+      padding: 4px 2px;
+    }
+    .es-node {
+      width: 172px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .es-tag {
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    .es-name { font-size: 14px; font-weight: 650; line-height: 1.3; }
+    .es-sample {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.85;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      word-break: break-word;
+    }
+    .es-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 600;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .es-actor { background: var(--es-actor-bg); border-color: var(--es-actor-bd); color: var(--es-actor-tx); }
+    .es-view  { background: var(--es-view-bg);  border-color: var(--es-view-bd);  color: var(--es-view-tx); }
+    .es-cmd   { background: var(--es-cmd-bg);   border-color: var(--es-cmd-bd);   color: var(--es-cmd-tx); }
+    .es-event { background: var(--es-event-bg); border-color: var(--es-event-bd); color: var(--es-event-tx); }
+    .es-rule  { background: var(--es-rule-bg);  border-color: var(--es-rule-bd);  color: var(--es-rule-tx); }
+    .es-ext   { background: var(--es-ext-bg);   border-color: var(--es-ext-bd);   color: var(--es-ext-tx); }
+    .es-risk  { background: var(--es-risk-bg);  border-color: var(--es-risk-bd);  color: var(--es-risk-tx); }
+
+    /* Scenario Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+    .filter-pill {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .filter-pill.is-active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    /* Given / When / Then Block */
+    .gwt {
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 14.5px;
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 4px 10px;
+    }
+    .gwt-k { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; padding-top: 2px; }
+    .gwt-v { color: var(--ink); }
+
+    /* Decision Option Comparison Grid */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+    .option-card {
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .option-card.is-recommended {
+      border-color: var(--accent);
+      background: #fafdff;
+    }
+    .option-card.is-chosen {
+      border-color: var(--good);
+      background: #f6fcf8;
+    }
+    .option-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .option-title { font-size: 15.5px; font-weight: 650; color: var(--ink); }
+    .option-meta {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .option-meta ul { margin: 0; padding-left: 18px; }
+    .option-meta li { margin-bottom: 3px; font-size: 14px; }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      margin: 12px 0;
+    }
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .data-table th {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-subtle);
+    }
+
+    /* Progress Bar */
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+    .progress-track {
+      height: 8px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--good);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Highlight animation when jumping from search */
+    @keyframes jumpFlash {
+      0%   { box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.35); background: #fff9db; }
+      100% { box-shadow: 0 0 0 0 rgba(0, 113, 227, 0); }
+    }
+    .jump-highlight {
+      animation: jumpFlash 1.8s ease-out;
+      border-radius: 6px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .shell {
+        grid-template-columns: 1fr;
+        padding: 18px 14px 64px;
+      }
+      .toc {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px;
+      }
+      .toc-group-label { width: 100%; margin: 6px 0 2px 4px; }
+      .hero { padding: 20px; }
+      .section-card > summary { padding: 16px 18px; }
+      .section-body { padding: 4px 18px 20px; }
+      .pass-stepper { grid-template-columns: 1fr; }
+      .seq-step {
+        grid-template-columns: 24px 1fr;
+        gap: 4px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STICKY TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand-mark">Code Buddy</span>
+      <span class="topbar-title">{{FEATURE_TITLE}}</span>
+      <!-- SLOT:TOPBAR_STATS -->
+      <div class="topbar-meta">
+        <span class="stat-pill"><strong>Pass 1</strong> · Orient</span>
+        <span class="stat-pill">Scenarios <strong>0/0</strong></span>
+        <span class="stat-pill">Decisions <strong>0/0</strong></span>
+        <span class="stat-pill">Steps <strong>0/0</strong></span>
+      </div>
+      <!-- /SLOT:TOPBAR_STATS -->
+    </div>
+
+    <div class="topbar-controls">
+      <div class="search-wrap">
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Search sections, scenarios, decisions…"
+          aria-label="Search this document"
+          autocomplete="off"
+        />
+        <span class="search-kbd">/</span>
+        <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+      <button id="btn-expand-all" class="btn-subtle" type="button">Expand all</button>
+      <button id="btn-collapse-all" class="btn-subtle" type="button">Collapse all</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- STICKY LEFT JUMP NAVIGATION -->
+    <aside class="toc" aria-label="Document sections">
+      <div class="toc-group-label">Pass 1 · Intuition &amp; Design</div>
+      <a class="toc-link" href="#mission"><span>1. Mission &amp; Scope</span><span class="toc-dot is-active"></span></a>
+      <a class="toc-link" href="#system-map"><span>2. Existing System</span><span class="toc-dot"></span></a>
+      <a class="toc-link" href="#scenarios"><span>3. Event Scenarios</span><span class="toc-dot"></span></a>
+      <a class="toc-link" href="#target-design"><span>4. Target Design &amp; API</span><span class="toc-dot"></span></a>
+
+      <div class="toc-group-label">Pass 2 · Implementation</div>
+      <a class="toc-link" href="#decisions"><span>5. Decisions</span><span class="toc-dot"></span></a>
+      <a class="toc-link" href="#build-tracker"><span>6. Build Tracker</span><span class="toc-dot"></span></a>
+      <a class="toc-link" href="#verification"><span>7. Verification</span><span class="toc-dot"></span></a>
+    </aside>
+
+    <!-- MAIN DOCUMENT -->
+    <main class="content">
+
+      <!-- HERO -->
+      <section class="hero" id="top">
+        <!-- SLOT:HERO -->
+        <div class="hero-eyebrow">
+          <span>{{PROJECT_NAME}}</span>
+          <span>·</span>
+          <span>Branch: <code>{{BRANCH_NAME}}</code></span>
+          <span>·</span>
+          <span>Updated {{UPDATED_AT}}</span>
+        </div>
+        <h1>{{FEATURE_TITLE}}</h1>
+        <p class="hero-summary">{{ONE_SENTENCE_NEED}}</p>
+
+        <div class="pass-stepper">
+          <div class="pass-pill is-active">
+            <div>
+              <div class="pass-pill-title">Pass 1 · Intuition &amp; High-Level Design</div>
+              <div class="pass-pill-sub">Existing system, happy &amp; failure scenarios, target boundaries &amp; API</div>
+            </div>
+            <span class="badge badge-active">In Progress</span>
+          </div>
+          <div class="pass-pill">
+            <div>
+              <div class="pass-pill-title">Pass 2 · Implementation &amp; Build</div>
+              <div class="pass-pill-sub">Implementation trade-offs, step-by-step build, verification</div>
+            </div>
+            <span class="badge badge-pending">Up Next</span>
+          </div>
+        </div>
+        <!-- /SLOT:HERO -->
+      </section>
+
+      <!-- ================= PASS 1 ================= -->
+      <div class="pass-banner">
+        <span class="pass-banner-label">Pass 1 — Intuition &amp; High-Level Design</span>
+      </div>
+
+      <!-- 1. MISSION & SCOPE -->
+      <details class="section-card" id="mission" open>
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">01</span>
+            <h2>Mission &amp; Scope</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <!-- SLOT:MISSION -->
+          <p>Populate with the real need, who uses it, what is in scope, what is explicitly out of scope, and facts verified from code vs assumptions to confirm.</p>
+          <!-- /SLOT:MISSION -->
+        </div>
+      </details>
+
+      <!-- 2. EXISTING SYSTEM -->
+      <details class="section-card" id="system-map" open>
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">02</span>
+            <h2>Existing System &amp; How It Interacts Today</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <!-- SLOT:SYSTEM_MAP -->
+          <p>Populate with a C4 component map (marking Existing, Modified, New, and External systems) and a sequence diagram of today's flow using concrete example values.</p>
+          <!-- /SLOT:SYSTEM_MAP -->
+        </div>
+      </details>
+
+      <!-- 3. EVENT-DRIVEN SCENARIOS (DDD / EVENTSTORMING) -->
+      <details class="section-card" id="scenarios" open>
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">03</span>
+            <h2>Event-Driven Scenarios (Happy &amp; Failure Cases)</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <div class="es-legend" aria-label="Event diagram legend">
+            <span class="es-chip es-actor">ACTOR · Who starts it</span>
+            <span class="es-chip es-view">VIEW · What they check</span>
+            <span class="es-chip es-cmd">COMMAND · Action asked</span>
+            <span class="es-chip es-event">EVENT · What happened</span>
+            <span class="es-chip es-rule">RULE · Whenever X → Y</span>
+            <span class="es-chip es-ext">EXTERNAL · Outside system</span>
+            <span class="es-chip es-risk">RISK · Failure / hotspot</span>
+          </div>
+
+          <div class="filter-bar" role="group" aria-label="Filter scenarios">
+            <button class="filter-pill is-active" type="button" data-filter="all">All</button>
+            <button class="filter-pill" type="button" data-filter="happy">Happy Path</button>
+            <button class="filter-pill" type="button" data-filter="failure">Failure &amp; Edge Cases</button>
+            <button class="filter-pill" type="button" data-filter="proposed">Needs Agreement</button>
+            <button class="filter-pill" type="button" data-filter="agreed">Agreed</button>
+          </div>
+
+          <!-- SLOT:SCENARIOS -->
+          <p>Populate with: (1) Happy Path EventStorming horizontal lane with real sample values, (2) Domain Grouping diagram showing component boundaries and arrows between them, and (3) Collapsible Failure &amp; Edge-Case scenario cards derived from external calls, step gaps, rules, inputs, shared state, and time.</p>
+          <!-- /SLOT:SCENARIOS -->
+        </div>
+      </details>
+
+      <!-- 4. TARGET ARCHITECTURE, SEQUENCES & PUBLIC API -->
+      <details class="section-card" id="target-design" open>
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">04</span>
+            <h2>Target Components, Sequences &amp; Public Contract</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <!-- SLOT:TARGET_DESIGN -->
+          <p>Populate after scenarios are agreed: Target C4 component &amp; data-ownership map, rich sequence diagrams (happy + key failure recovery), and public API signatures derived from the agreed commands, events, and reads.</p>
+          <!-- /SLOT:TARGET_DESIGN -->
+        </div>
+      </details>
+
+      <!-- ================= PASS 2 ================= -->
+      <div class="pass-banner">
+        <span class="pass-banner-label">Pass 2 — Implementation Decisions &amp; Live Build</span>
+      </div>
+
+      <!-- 5. IMPLEMENTATION DECISIONS -->
+      <details class="section-card" id="decisions" open>
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">05</span>
+            <h2>Implementation Decisions &amp; Trade-offs</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <!-- SLOT:DECISIONS -->
+          <p>Open decisions appear expanded with first-principles framing, toy data, Skeptic rules, and side-by-side options. Once decided, they collapse into a one-line summary so you can inspect why other options lost at any time.</p>
+          <!-- /SLOT:DECISIONS -->
+        </div>
+      </details>
+
+      <!-- 6. LIVE BUILD TRACKER -->
+      <details class="section-card" id="build-tracker" open>
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">06</span>
+            <h2>Live Build Tracker</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <!-- SLOT:BUILD_TRACKER -->
+          <div class="progress-header">
+            <span>Build steps completed</span>
+            <strong>0 / 0</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width: 0%"></div></div>
+          <p>Steps appear here once Pass 1 is agreed. Completed steps collapse into green summary rows; the active step stays open with tests, code walkthrough, Skeptic checks, and small choices audit.</p>
+          <!-- /SLOT:BUILD_TRACKER -->
+        </div>
+      </details>
+
+      <!-- 7. VERIFICATION -->
+      <details class="section-card" id="verification">
+        <summary>
+          <div class="section-heading">
+            <span class="section-num">07</span>
+            <h2>Verification &amp; Scenario Coverage</h2>
+          </div>
+          <span class="section-chevron">▸</span>
+        </summary>
+        <div class="section-body">
+          <!-- SLOT:VERIFICATION -->
+          <p>Populated at the end of Pass 2: agreed scenarios mapped to code and tests, full Skeptic review results, and optional prediction checks.</p>
+          <!-- /SLOT:VERIFICATION -->
+        </div>
+      </details>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById("search-input");
+      const searchResults = document.getElementById("search-results");
+      const expandAllBtn = document.getElementById("btn-expand-all");
+      const collapseAllBtn = document.getElementById("btn-collapse-all");
+      let activeIndex = -1;
+      let currentMatches = [];
+
+      /* Build searchable index of headings, paragraphs, list items, and card summaries */
+      function collectIndex() {
+        const nodes = document.querySelectorAll(
+          ".content h1, .content h2, .content h3, .content h4, " +
+          ".content p, .content li, .content details.item-card > summary, " +
+          ".content .callout, .content .gwt-v, .content td"
+        );
+        const items = [];
+        let uid = 0;
+        nodes.forEach((el) => {
+          const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+          if (text.length < 3) return;
+          if (!el.id) el.dataset.searchUid = "s-" + (++uid);
+          const section = el.closest(".section-card, .hero");
+          const secTitleEl = section ? section.querySelector("h1, h2") : null;
+          const sectionTitle = secTitleEl ? secTitleEl.textContent.trim() : "Overview";
+          items.push({ el, text, lower: text.toLowerCase(), sectionTitle });
+        });
+        return items;
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[ch]);
+      }
+
+      function snippetHtml(text, query) {
+        const lower = text.toLowerCase();
+        const idx = lower.indexOf(query);
+        if (idx === -1) return escapeHtml(text.slice(0, 140));
+        const start = Math.max(0, idx - 36);
+        const end = Math.min(text.length, idx + query.length + 80);
+        const prefix = start > 0 ? "…" : "";
+        const suffix = end < text.length ? "…" : "";
+        const before = escapeHtml(text.slice(start, idx));
+        const match = escapeHtml(text.slice(idx, idx + query.length));
+        const after = escapeHtml(text.slice(idx + query.length, end));
+        return prefix + before + "<mark>" + match + "</mark>" + after + suffix;
+      }
+
+      function jumpToElement(el) {
+        /* Auto-expand every collapsed ancestor <details> so target is visible */
+        let cur = el;
+        while (cur) {
+          if (cur.tagName === "DETAILS" && !cur.open) cur.open = true;
+          cur = cur.parentElement;
+        }
+        /* Unhide filtered scenario cards if searching directly into one */
+        const scenario = el.closest("[data-scenario-tags]");
+        if (scenario && scenario.classList.contains("hidden")) {
+          document.querySelectorAll(".filter-pill").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.filter === "all");
+          });
+          document.querySelectorAll("[data-scenario-tags]").forEach((c) => c.classList.remove("hidden"));
+        }
+        searchResults.classList.remove("is-open");
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.remove("jump-highlight");
+        void el.offsetWidth;
+        el.classList.add("jump-highlight");
+      }
+
+      function renderResults(query) {
+        const q = query.trim().toLowerCase();
+        activeIndex = -1;
+        if (!q) {
+          searchResults.classList.remove("is-open");
+          searchResults.innerHTML = "";
+          currentMatches = [];
+          return;
+        }
+        const index = collectIndex();
+        currentMatches = index.filter((item) => item.lower.includes(q)).slice(0, 14);
+        if (currentMatches.length === 0) {
+          searchResults.innerHTML = '<div class="search-empty">No matches found</div>';
+          searchResults.classList.add("is-open");
+          return;
+        }
+        searchResults.innerHTML = currentMatches
+          .map((m, i) =>
+            '<button type="button" class="search-item" role="option" data-idx="' + i + '">' +
+              '<div class="search-item-section">' + escapeHtml(m.sectionTitle) + '</div>' +
+              '<div class="search-item-text">' + snippetHtml(m.text, q) + '</div>' +
+            '</button>'
+          )
+          .join("");
+        searchResults.classList.add("is-open");
+      }
+
+      searchInput.addEventListener("input", (e) => renderResults(e.target.value));
+      searchInput.addEventListener("focus", (e) => {
+        if (e.target.value.trim()) renderResults(e.target.value);
+      });
+
+      searchResults.addEventListener("click", (e) => {
+        const btn = e.target.closest(".search-item");
+        if (!btn) return;
+        const match = currentMatches[Number(btn.dataset.idx)];
+        if (match) jumpToElement(match.el);
+      });
+
+      searchInput.addEventListener("keydown", (e) => {
+        const items = searchResults.querySelectorAll(".search-item");
+        if (e.key === "Escape") {
+          searchResults.classList.remove("is-open");
+          searchInput.blur();
+          return;
+        }
+        if (!items.length) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          activeIndex = (activeIndex + 1) % items.length;
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          activeIndex = (activeIndex - 1 + items.length) % items.length;
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const targetIdx = activeIndex >= 0 ? activeIndex : 0;
+          if (currentMatches[targetIdx]) jumpToElement(currentMatches[targetIdx].el);
+          return;
+        } else {
+          return;
+        }
+        items.forEach((it, idx) => it.classList.toggle("is-active", idx === activeIndex));
+        if (items[activeIndex]) items[activeIndex].scrollIntoView({ block: "nearest" });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.key === "/" && document.activeElement !== searchInput && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) ||
+            ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".search-wrap")) searchResults.classList.remove("is-open");
+      });
+
+      /* Expand / Collapse all details */
+      expandAllBtn.addEventListener("click", () => {
+        document.querySelectorAll("details").forEach((d) => { d.open = true; });
+      });
+      collapseAllBtn.addEventListener("click", () => {
+        document.querySelectorAll("details.item-card").forEach((d) => { d.open = false; });
+      });
+
+      /* Scenario filter pills */
+      document.querySelectorAll(".filter-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const filter = pill.dataset.filter;
+          document.querySelectorAll(".filter-pill").forEach((p) => p.classList.toggle("is-active", p === pill));
+          document.querySelectorAll("[data-scenario-tags]").forEach((card) => {
+            const tags = (card.dataset.scenarioTags || "").split(/\s+/);
+            card.classList.toggle("hidden", filter !== "all" && !tags.includes(filter));
+          });
+        });
+      });
+
+      /* Open target section automatically when clicking TOC links */
+      document.querySelectorAll(".toc-link").forEach((link) => {
+        link.addEventListener("click", () => {
+          const id = link.getAttribute("href").slice(1);
+          const target = document.getElementById(id);
+          if (target && target.tagName === "DETAILS") target.open = true;
+        });
+      });
+
+      /* Active TOC scroll spy */
+      const sections = Array.from(document.querySelectorAll(".section-card[id]"));
+      const tocLinks = new Map(
+        Array.from(document.querySelectorAll(".toc-link")).map((a) => [a.getAttribute("href").slice(1), a])
+      );
+      if ("IntersectionObserver" in window && sections.length) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              tocLinks.forEach((a) => a.classList.remove("is-current"));
+              const active = tocLinks.get(entry.target.id);
+              if (active) active.classList.add("is-current");
+            }
+          });
+        }, { rootMargin: "-20% 0px -65% 0px" });
+        sections.forEach((s) => observer.observe(s));
+      }
+    })();
+  </script>
+</body>
+</html>

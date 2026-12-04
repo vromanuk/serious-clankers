@@ -7,7 +7,7 @@ description: >
   description, fill a PR body, summarize a branch for a PR, or refresh a description after new
   commits, even when they only say "PR body" or "write up this branch". Not for code review
   alone or commit messages.
-spec_hash: e0098e2dc3ae
+spec_hash: 5dfcff2f0b04
 ---
 
 # PR description
@@ -76,9 +76,14 @@ A component is a part that is built, deployed or released on its own; a folder t
 
 ## Why
 
-Why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") is not a reason: say what it blocks. Write two short paragraphs: the need first, then the idea and its trade-off, so a reader can stop after the first.
+Why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") is not a reason: say what it blocks. Write two short paragraphs: the need first, then the idea and its trade-off, so a reader can stop after the first. Open with the technical contract, never product framing ("v4 replaces v2 and v3 with one API"). When a picture of the idea is shorter than prose, end the second paragraph with a small fenced diagram:
 
-- **Feature:** the goal the change serves, the gap that blocks it, what callers cannot do or must keep doing because of it, then the idea that makes the approach work and its trade-off ("a listing needs only the distinct metrics, which the small per-day index files already hold, so it stays cheap; a metric counts for its whole day").
+```text
+data files    one row per value               read by GetValues
+index files   one row per metric per day      read by ListMetrics
+```
+
+- **Feature:** the missing technical contract (the RPC, endpoint, function or field, and what it returns today), what callers need it for, then the idea that makes the approach work and its trade-off ("a listing needs only the distinct metrics, which the small per-day index files already hold, so it stays cheap; a metric counts for its whole day"). Leave out a consequence the gap already makes plain ("clients cannot move to v4 until it serves the RPC").
 - **Fix:** open with what the code does or fails to guarantee, as the precise mechanism ("the TCP connect blocks until the kernel stops retrying the SYN, ~2 min on Linux"), then the observed impact in a sentence as evidence, then the idea of the fix. Never open with an incident date.
 - **Step toward a larger goal** (migration, cutover, teardown): open with one sentence naming the goal, then what blocks it and why.
 - Replace team shorthand with plain words, or define it on first use.
@@ -97,22 +102,23 @@ Open on the label's line with one or two sentences that name the main addition b
 
 Add `### Flow` when the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service. Omit it when the steps stay the same, such as a new check inside one function. Put the diagram in a fenced `text` block, so its alignment survives rendering. Draw it top-down along one path, from the entry point to the response:
 
-- One step per line, with its crate or service in parentheses, and the new or changed part marked.
+- One step per line, titled with the lead name of the `How:` bullet that covers it (`Request checks — MetricsService::list_metrics (metrics-common)`), so a reader sees the groups first and maps each bullet to a step. Mark the new or changed part.
 - Each decision as a side branch with its outcome: a refusal and its status, an early return, a retry. Give a concrete example where the condition alone is unclear.
 - For a restructuring, before and after.
 
 ```text
 client ── ListMetrics ──► handler (metrics-api)
    ▼
-MetricsService::list_metrics (metrics-common)          new
-   │  check the request against the table
+Request checks — MetricsService::list_metrics (metrics-common)          new
    │     └─ filters with no value in common
    │        (name = A and name = B) ──► one empty batch, no file lookup
    ▼
-file lookup (metrics-api): authorize the device, then list its index files
+File lookup (metrics-api): authorize the device, then list its index files
    │     └─ storage error or 10 s deadline ──► UNAVAILABLE
    ▼
-query engine: distinct metrics over the files ──► response messages
+Query — QueryEngine: distinct metrics over the files
+   ▼
+Encoding — ResponseEncoder ──► ListMetricsResponse messages
 ```
 
 Use plain text, never Mermaid or another diagram language: plain text reads the same in the web view, email notifications and the terminal.
@@ -137,7 +143,7 @@ Which behaviors the tests cover (named by behavior, not "added tests"), where it
 
 ## Wording
 
-Technical, plain words. Describe systems with the operation's verb, never a person's: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never "asks", "knows", "wants", "answers", "sees", "lets". No metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). Write short, natural sentences, one idea each, with plain verb forms: "v4 replaces v2", never "v4 is to replace v2". Split a sentence that carries two ideas.
+Technical, plain words. Describe systems with the operation's verb, never a person's: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never "asks", "knows", "wants", "answers", "sees", "lets". No metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). No conversational phrasing ("whatever its timestamp", "however many"): state the exact condition ("even when its rows fall outside the time range"). Write short, natural sentences, one idea each, with plain verb forms: "v4 replaces v2", never "v4 is to replace v2". Split a sentence that carries two ideas.
 
 ## Never
 

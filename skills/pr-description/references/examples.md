@@ -23,14 +23,19 @@ Config review only. Both IDs appear in the rendered allowlist.
 ````text
 ## Summary
 
-**Why:** The new metrics API replaces the older API for every device type, but it has no way to list a device's metrics yet. Clients need the metric names, such as the readings a device reported last week, before they can request their values. Without a listing, clients still have to call the older API.
+**Why:** `ListMetrics` returns UNIMPLEMENTED. A client builds a `GetValues` request from metric names, such as the readings a device reported last week, and no RPC of the new API returns them.
 
-A listing needs only the distinct metrics, not their values, and ingestion already stores them: each day's index files hold one row per metric. Reading those instead of the data files keeps a listing small however many values the days hold. As in the older API, the trade-off is that a metric counts for its whole day.
+A listing needs only the distinct metrics, not their values, and ingestion already stores them: each day's index files hold one row per metric. Reading those instead of the data files keeps the cost of a listing independent of how many values the days hold. As in the older API, the trade-off is that a metric counts for its whole day.
+
+```text
+data files    one row per value               read by GetValues
+index files   one row per metric per day      read by ListMetrics
+```
 
 **How:** Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files.
 - **Request checks:** the request is checked before any file lookup, so a refused listing never reaches object storage.
 - **File lookup:** the caller is authorized for the device before its index files are listed, because the service lists them with its own storage credentials.
-- **`ResponseEncoder`:** the handler serves `ListMetrics`, and `ResponseEncoder` turns both `GetValues` and `ListMetrics` results into response messages.
+- **Query and encoding:** the handler serves `ListMetrics`, and `ResponseEncoder` turns both `GetValues` and `ListMetrics` results into response messages.
 
 **Risk:** No breaking change; the listing requires the same authorization as `GetValues`.
 
@@ -42,19 +47,18 @@ A listing needs only the distinct metrics, not their values, and ingestion alrea
 ```text
 client ── ListMetrics ──► handler (metrics-api)
    ▼
-MetricsService::list_metrics (metrics-common)          new
-   │  check the request against the table
+Request checks — MetricsService::list_metrics (metrics-common)          new
    │     ├─ a metric outside the index ──────────────► UNIMPLEMENTED
    │     └─ filters with no value in common
    │        (name = A and name = B) ─────────────────► one empty batch, no file lookup
    ▼
-file lookup (metrics-api)                               new: index files
+File lookup (metrics-api)                               new: index files
    ├─ authorize the caller for the device ──────────► refused: PERMISSION_DENIED
    └─ list the days' index files, 10 s deadline ────► storage error or deadline: UNAVAILABLE
    ▼
-query engine: SELECT DISTINCT … ORDER BY over the files
+Query — QueryEngine: SELECT DISTINCT … ORDER BY over the files
    ▼
-batches ──► ResponseEncoder ──► ListMetricsResponse messages
+Encoding — ResponseEncoder ──► ListMetricsResponse messages
 ```
 
 ---

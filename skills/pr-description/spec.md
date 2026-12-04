@@ -50,9 +50,9 @@ When the agent proposes a PR title, it SHALL write the ticket key (when there is
 
 ### Behavior: Why before how (need + intuition first)
 
-Under `Why:` the agent SHALL explain why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") does not explain the need. When `Why:` holds both the need and the idea, it SHALL be two short paragraphs: the need first, then the idea and its trade-off.
+Under `Why:` the agent SHALL explain why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") does not explain the need. When `Why:` holds both the need and the idea, it SHALL be two short paragraphs: the need first, then the idea and its trade-off. When a picture of the idea is shorter than prose (which data is read, what it holds), the second paragraph SHALL end with a small fenced plain-text diagram of it. Product framing ("v4 replaces v2 and v3 with one API") SHALL NOT stand in for the technical contract.
 
-- For a feature: the goal the change serves, the gap that blocks it, what callers cannot do or must keep doing because of it, then the idea that makes the approach work and its trade-off, if any.
+- For a feature: the missing technical contract (the RPC, endpoint, function or field, and what it returns today), what callers need it for, then the idea that makes the approach work and its trade-off, if any. A consequence the gap already makes plain ("clients cannot move to v4 until it serves the RPC") SHALL be left out.
 - For a fix: what the code does or fails to guarantee, stated as the precise technical mechanism, followed by the observed impact in a sentence or two as evidence, then the idea of the fix. `Why:` SHALL open with the mechanism, not with an incident narrative or a date.
 - For one step toward a larger goal (a migration, cutover or teardown): `Why:` SHALL open with one sentence naming that goal, then state what blocks it and why.
 - Team shorthand SHALL be replaced with plain words or defined where first used.
@@ -95,7 +95,7 @@ Under `Why:` the agent SHALL explain why the change is needed and the intuition 
 
 ### Behavior: Component diagram when structure matters
 
-When the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service, the agent SHALL add a `### Flow` heading followed by a plain-text diagram in a fenced `text` code block. The diagram reads top-down along one path, from the entry point to the response, one step per line with its crate or service in parentheses; it marks the new or changed part, and shows each decision as a side branch with its outcome (a refusal, an error status, an early return, a retry), with a concrete example where the condition alone is unclear. For a restructuring it may show before and after. When the steps stay the same, such as a new check inside one function, the agent SHALL omit `### Flow`. The agent MUST NOT use Mermaid or another diagram language.
+When the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service, the agent SHALL add a `### Flow` heading followed by a plain-text diagram in a fenced `text` code block. The diagram reads top-down along one path, from the entry point to the response, one step per line with its crate or service in parentheses, each step titled with the lead name of the `How:` bullet that covers it, so a reader sees the groups first and maps each bullet to a step; it marks the new or changed part, and shows each decision as a side branch with its outcome (a refusal, an error status, an early return, a retry), with a concrete example where the condition alone is unclear. For a restructuring it may show before and after. When the steps stay the same, such as a new check inside one function, the agent SHALL omit `### Flow`. The agent MUST NOT use Mermaid or another diagram language.
 
 #### Scenario: New planner called from a handler
 
@@ -171,7 +171,7 @@ The agent SHALL read the **committed** branch changes before drafting: find the 
 
 ### Constraint: Technical wording
 
-The agent MUST NOT describe systems with a person's verbs ("asks", "knows", "wants", "answers", "sees", "lets"), use metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). It uses standard technical terms and the operation's own verb: a client sends a request, a service returns rows, stores a value, requires a field, refuses a request. Sentences are short and natural, one idea each, with plain verb forms ("v4 replaces v2", never "v4 is to replace v2").
+The agent MUST NOT describe systems with a person's verbs ("asks", "knows", "wants", "answers", "sees", "lets"), use metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). It uses standard technical terms and the operation's own verb: a client sends a request, a service returns rows, stores a value, requires a field, refuses a request. Sentences are short and natural, one idea each, with plain verb forms ("v4 replaces v2", never "v4 is to replace v2"). No conversational phrasing ("whatever its timestamp", "however many"); the exact condition is stated ("even when its rows fall outside the time range").
 
 ### Constraint: Only what a reviewer needs
 

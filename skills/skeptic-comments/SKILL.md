@@ -1,6 +1,6 @@
 ---
 name: skeptic-comments
-spec_hash: 9122ec99d201
+spec_hash: e6847989abe9
 description: >
   Reviews the code comments in a diff (stage 7 of skeptic): flags for deletion every comment the
   name, type, nearby code or a test already shows, keeps reasons, caller contracts, hazards and
@@ -27,11 +27,15 @@ Fewer comments, each worth reading. A comment that restates the code costs readi
 - A pointer to other code that goes stale when that code moves ("as `build_responses` makes them", "the states are in `query_states`").
 - `# Errors` / `# Panics` / `# Examples` on an item not public outside its crate.
 - A rule with no reason, when the rule is a real design choice: ask for the reason or the rejected alternative instead.
+- A rule repeated on several items: keep it once, where it applies (the request field), so the copies cannot drift apart.
+- A statement that does not hold on the wire ("ordered" on a map), promises the future ("always set"), depends on how the code is built today ("a column the table cannot list by is UNIMPLEMENTED"), or reports a temporary status ("for now"). Delete it, or phrase the limit so it stays true when the implementation improves ("the response may include combinations from outside the range").
 
 ## What a kept comment must be
 
 - **About why:** the reason, the benefit, or why not the obvious alternative. Hard-to-follow code → simplify the code first; a short *what* is fine for a regex or a hard algorithm.
-- **Short:** a function doc is at most two lines of prose, plus given/expected examples; a private module's `//!` is at most three lines unless it shows a multi-step flow.
+- **Why the reader needs it, not what it is:** a field or API doc says what a caller does with the item or why it exists ("target needs a value for each of these columns"), not a restatement of its name ("the columns target sets").
+- **In the words already used:** name an idea the way the code, the API and nearby docs already name it; a new phrase for an existing idea ("names what a row measures" for the series name column) makes the reader map two vocabularies.
+- **Short, in plain word order:** a function doc is at most two lines of prose, plus given/expected examples; a private module's `//!` is at most three lines unless it shows a multi-step flow. Write it as a person says it ("The requested table", not "The table described").
 - **Precise** (`comments.md` § Precise wording): standard technical terms; the actual behavior, never a vague quality ("locked-down"); the operation's verb, never a person's ("returns rows", not "answers questions"); no metaphors ("rows lent", "read on demand") and no conversational phrasing ("whatever its timestamp"): state the exact condition. A safety type states the threat it stops. Claims about other code are checked.
 - **In the right place:**
   - `///` on a type or function: how to use it, and why this shape when not obvious; what callers see, never internal mechanics (move those into the body).

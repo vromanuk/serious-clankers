@@ -89,7 +89,7 @@ A kept function doc SHALL be at most two lines of prose, plus given/expected exa
 
 ### Behavior: Precise wording
 
-The agent SHALL flag comments that paraphrase where a standard technical term exists, that use a vague quality instead of naming the behavior, that document a safety type without the threat it stops, or that state behavior of other code without it having been checked, and SHALL suggest wording per `comments.md` § Precise wording.
+The agent SHALL flag comments that paraphrase where a standard technical term exists or where the code already has a word for the idea, that use a vague quality instead of naming the behavior, that document a safety type without the threat it stops, or that state behavior of other code without it having been checked, and SHALL suggest wording per `comments.md` § Precise wording.
 
 #### Scenario: Paraphrase instead of the term
 
@@ -120,6 +120,40 @@ The agent SHALL flag comments that paraphrase where a standard technical term ex
 - **GIVEN** a type documented as “the locked-down database”
 - **WHEN** reviewing comments
 - **THEN** the agent flags “locked-down” and asks which settings make it so and what they refuse
+
+### Behavior: Familiar words, why, and statements that stay true
+
+The agent SHALL flag a comment that names an existing idea with a new phrase instead of the words the code, the API or nearby docs already use; a field or API doc that restates what the item is instead of why a caller needs it; inverted or unnatural word order; a rule repeated on several items instead of stated once where it applies; and a statement that does not hold on the wire, depends on how the code is built today, or reports a temporary status. Limits SHALL be phrased so they stay true when the implementation improves.
+
+#### Scenario: New phrase for an existing idea
+
+- **GIVEN** a proto field `series_name_column` documented as “Names what a row measures”, while the rest of the API speaks of signal tables and filters
+- **WHEN** reviewing comments
+- **THEN** the agent flags the new phrase and suggests a doc in the API's own words (“On a signal table, GetHistory needs a filter on this column.”)
+
+#### Scenario: What instead of why
+
+- **GIVEN** `// The columns GetHistoryRequest.target sets.` above `repeated string partition_key`
+- **WHEN** reviewing comments
+- **THEN** the agent flags it as restating the field and suggests why a caller needs it (“target needs a value for each of these columns.”)
+
+#### Scenario: Inverted word order
+
+- **GIVEN** `// The table described.`
+- **WHEN** reviewing comments
+- **THEN** the agent suggests natural order (“The requested table.”)
+
+#### Scenario: Rule repeated across messages
+
+- **GIVEN** “not accepted in filters, group_by or select” on a response field, while the request's filter, group_by and select fields already state their accepted columns
+- **WHEN** reviewing comments
+- **THEN** the agent flags the copy for deletion, keeping the rule only where the request applies it
+
+#### Scenario: Statement that does not hold or will change
+
+- **GIVEN** an API doc claiming a map field is ordered, a field “always set”, “a column the table cannot list by is UNIMPLEMENTED” (true only for the columns stored today), or “returns UNIMPLEMENTED for now”
+- **WHEN** reviewing comments
+- **THEN** the agent flags each for deletion, or for rewording as a limit that stays true (“the response may include combinations from outside the range”)
 
 ### Behavior: Settings and numbers explained
 

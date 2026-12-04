@@ -14,9 +14,9 @@ setup: |
   git add -A && git commit -qm "extract pure planner"
 checks:
   - judge: >
-      The PR description has a `Flow:` label followed by a fenced plain-text
+      The PR description has a `### Flow` heading followed by a fenced plain-text
       diagram that runs top-down handler -> planner -> database, marks the
       planner as new, and shows the no-op decision as a branch. A `---` line
-      comes before `Flow:` and after the diagram. No Mermaid or other diagram
+      comes before `### Flow` and after the diagram. No Mermaid or other diagram
       language. Prose with no diagram fails.
 timeout: 300

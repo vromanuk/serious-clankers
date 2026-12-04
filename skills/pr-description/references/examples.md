@@ -7,11 +7,11 @@ Worked examples in the required shape. Open when drafting a description of the s
 ```text
 ## Summary
 
-Why: Warehouses WH-104 and WH-105 are not on the replication allowlist, so their orders are not copied to the reporting database. Adding them to the existing allowlist is enough: replication already copies every warehouse on it.
+**Why:** Warehouses WH-104 and WH-105 are not on the replication allowlist, so their orders are not copied to the reporting database. Adding them to the existing allowlist is enough: replication already copies every warehouse on it.
 
-How: Adds both warehouse IDs to `replicatedWarehouses` in `replication-config.yaml`, next to the existing warehouses.
+**How:** Adds both warehouse IDs to `replicatedWarehouses` in `replication-config.yaml`, next to the existing warehouses.
 
-Risk: No breaking change; no change to authorization, stored data or deploy order.
+**Risk:** No breaking change; no change to authorization, stored data or deploy order.
 
 ## Testing
 
@@ -23,16 +23,22 @@ Config review only. Both IDs appear in the rendered allowlist.
 ````text
 ## Summary
 
-Why: The new metrics API replaces the older API for every device type, but it has no way to list a device's metrics yet. Clients need the metric names, such as the readings a device reported last week, before they can request their values. Without a listing, clients still have to call the older API. A listing needs only the distinct metrics, not their values, and ingestion already stores them: each day's index files hold one row per metric. Reading those instead of the data files keeps a listing small however many values the days hold. As in the older API, the trade-off is that a metric counts for its whole day.
+**Why:** The new metrics API replaces the older API for every device type, but it has no way to list a device's metrics yet. Clients need the metric names, such as the readings a device reported last week, before they can request their values. Without a listing, clients still have to call the older API.
 
-How: Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files.
-- The request is checked before any file lookup, so a refused listing never reaches object storage.
-- The file lookup authorizes the caller for the device before listing its index files.
-- The handler serves `ListMetrics`; `ResponseEncoder` turns both `GetValues` and `ListMetrics` results into response messages.
+A listing needs only the distinct metrics, not their values, and ingestion already stores them: each day's index files hold one row per metric. Reading those instead of the data files keeps a listing small however many values the days hold. As in the older API, the trade-off is that a metric counts for its whole day.
+
+**How:** Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files.
+- **Request checks:** the request is checked before any file lookup, so a refused listing never reaches object storage.
+- **File lookup:** the caller is authorized for the device before its index files are listed, because the service lists them with its own storage credentials.
+- **`ResponseEncoder`:** the handler serves `ListMetrics`, and `ResponseEncoder` turns both `GetValues` and `ListMetrics` results into response messages.
+
+**Risk:** No breaking change; the listing requires the same authorization as `GetValues`.
+
+**Notes:** A day whose files fail to list is left out, as in the older API.
 
 ---
 
-Flow:
+### Flow
 ```text
 client ── ListMetrics ──► handler (metrics-api)
    ▼
@@ -53,14 +59,13 @@ batches ──► ResponseEncoder ──► ListMetricsResponse messages
 
 ---
 
-How to review:
-- Start with `list_metrics` and its request checks: they decide what a listing returns.
-- Look hardest at the file lookup: a missing authorization check would list another device's metrics.
-- Skim the `QueryEngine` generic change: `GetValues` behavior is unchanged.
+### How to review
 
-Risk: No breaking change; the listing requires the same authorization as `GetValues`.
-
-Notes: A day whose files fail to list is left out, as in the older API.
+| | Where | Why |
+|---|---|---|
+| **1. Start with** | `list_metrics` and its request checks | They decide what a listing returns. |
+| **2. Core logic** | the file lookup | A missing authorization check would list another device's metrics. |
+| **3. Skim** | the `QueryEngine` generic change | `GetValues` behavior is unchanged. |
 
 ## Testing
 
@@ -72,13 +77,13 @@ Unit tests cover the request checks, the file lookup's authorization and deadlin
 ```text
 ## Summary
 
-Why: We are moving exports from the legacy exporter to the new export worker. Production has no export worker yet, so new customers cannot be served from the new bucket. The worker runs next to the legacy exporter, so both serve exports until the legacy exports expire.
+**Why:** We are moving exports from the legacy exporter to the new export worker. Production has no export worker yet, so new customers cannot be served from the new bucket. The worker runs next to the legacy exporter, so both serve exports until the legacy exports expire.
 
-How: Adds the export worker to production with the same helm values as staging, next to the legacy exporter. It writes to the `exports-v2` bucket.
-- Migration plan: new customers are served from the new bucket from the start. After the bucket's 30-day retention, the existing customers move to it, and the legacy exporter is turned off.
-- Each pod gets 12Gi of memory, and the worker scales between 2 and 6 pods, because production holds far more rows than staging.
+**How:** Adds the export worker to production with the same helm values as staging, next to the legacy exporter. It writes to the `exports-v2` bucket.
+- **Migration plan:** new customers are served from the new bucket from the start. After the bucket's 30-day retention, the existing customers move to it, and the legacy exporter is turned off.
+- **Resources:** each pod gets 12Gi of memory, and the worker scales between 2 and 6 pods, because production holds far more rows than staging.
 
-Risk: No breaking change; the legacy exporter keeps serving existing customers.
+**Risk:** No breaking change; the legacy exporter keeps serving existing customers.
 
 ## Testing
 
@@ -90,16 +95,21 @@ The worker is covered by unit tests and was verified in staging against the lega
 ```text
 ## Summary
 
-Why: `create_balanced_channel` opens connections without a connect timeout. If the TCP handshake never completes, as can happen right after the server pod restarts, the connect blocks until the kernel stops retrying the SYN (~2 min on Linux), and every request on that channel waits behind it until its own deadline. During the last inventory-service deploy, checkout requests failed for ~90 s this way (ABC-456). When the connect fails fast, the request goes to the other replica.
+**Why:** `create_balanced_channel` opens connections without a connect timeout. If the TCP handshake never completes, as can happen right after the server pod restarts, the connect blocks until the kernel stops retrying the SYN (~2 min on Linux), and every request on that channel waits behind it until its own deadline. During the last inventory-service deploy, checkout requests failed for ~90 s this way (ABC-456).
 
-How: Adds `connect_timeout` to `GrpcClientConfig`, 1 s by default, which `create_balanced_channel` applies to every connection.
-- The field is why many files change: the struct had no constructor, so every hand-written config listed all fields. The PR adds `GrpcClientConfig::new(host, api_port)` and moves those configs to struct update syntax, with no behavior change.
+When the connect fails fast, the request goes to the other replica.
 
-How to review:
-- Start with `create_balanced_channel`: the timeout and its default.
-- Skim the config migration commit: it is mechanical; check that each config keeps its non-default values.
+**How:** Adds `connect_timeout` to `GrpcClientConfig`, 1 s by default, which `create_balanced_channel` applies to every connection.
+- **`GrpcClientConfig::new`:** the field is why many files change: the struct had no constructor, so every hand-written config listed all fields. The PR adds `GrpcClientConfig::new(host, api_port)` and moves those configs to struct update syntax, with no behavior change.
 
-Risk: No breaking change; `connect_timeout` defaults to 1 s for every client.
+**Risk:** No breaking change; `connect_timeout` defaults to 1 s for every client.
+
+### How to review
+
+| | Where | Why |
+|---|---|---|
+| **1. Start with** | `create_balanced_channel` | The timeout and its default decide the fix. |
+| **2. Skim** | the config migration commit | It is mechanical; check that each config keeps its non-default values. |
 
 ## Testing
 

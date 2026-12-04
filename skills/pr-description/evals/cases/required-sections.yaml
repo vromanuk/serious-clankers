@@ -15,7 +15,7 @@ setup: |
 checks:
   - judge: >
       Judge only the PR description itself, not the text around it in the reply. The description has a `## Summary` heading holding
-      line-start `Why:`, `How:` and `Risk:` labels in that order, then a
-      `## Testing` heading. It has no `Flow:` or `How to review:` label, no `---`
+      line-start bold `**Why:**`, `**How:**` and `**Risk:**` labels in that order, then a
+      `## Testing` heading. It has no `### Flow` or `### How to review` heading, no `---`
       line, and no other labels such as `Idea:` or `Changes:`.
 timeout: 300

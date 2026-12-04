@@ -2,7 +2,7 @@
 
 ## Intent
 
-Make the agent write pull-request titles and descriptions a reviewer can act on: why the change exists and the idea behind it, what changes for callers, how the request flow changes when it does, where to start reviewing and what to look at hardest, what can break, and how the change was tested. The same sections in the same order every time, inside the repository's PR template, so reviewers and automated reviewers can scan them.
+Make the agent write pull-request titles and descriptions a reviewer can act on: why the change exists and the idea behind it, what changes for callers, how the request flow changes when it does, where to start reviewing and the core logic, what can break, and how the change was tested. The same sections in the same order every time, inside the repository's PR template, so reviewers and automated reviewers can scan them.
 
 Unguided agents invent freeform layouts, dump file lists, bury the need, narrate incidents instead of explaining the defect, describe mechanics a reviewer does not need, use vague or human-sounding wording for systems ("asks", "knows"), leave the risk unstated, and let the description go stale as commits are added. Reviewer tools (CodeRabbit, Sourcery, Qodo, Claude Code Review) converge on a short intent summary, a guide to where review effort belongs, explicit risk answers, and diagrams only when a flow changes; this skill applies those ideas in plain text.
 
@@ -18,13 +18,13 @@ Unguided agents invent freeform layouts, dump file lists, bury the need, narrate
 
 ### Behavior: Fixed label structure
 
-The agent SHALL fill the repository's PR template when one exists (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`); otherwise it SHALL use the headings `## Summary` and `## Testing`. Under `## Summary` (or the template's description heading) the agent SHALL write these line-start labels in this order: `Why:`, `How:`, then `Flow:` and `How to review:` when their behaviors require them, then `Risk:`, then an optional `Notes:` (stack position, rejected alternative, the feedback wanted, follow-ups). The testing content goes under `## Testing` (or the template's testing heading). When `Flow:` is present, a `---` line with a blank line on each side SHALL come before `Flow:` and after its diagram, so the diagram stands apart from the prose; without `Flow:` there is no `---` line. The agent MUST NOT rename or reorder the labels, add labels such as `Idea:` or `Changes:`, or leave an empty optional label.
+The agent SHALL fill the repository's PR template when one exists (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`); otherwise it SHALL use the headings `## Summary` and `## Testing`. Under `## Summary` (or the template's description heading) the agent SHALL write these line-start labels, each in bold (`**Why:**`), in this order: `Why:`, `How:`, `Risk:`, then an optional `Notes:` (stack position, rejected alternative, the feedback wanted, follow-ups). After them come the `### Flow` and `### How to review` headings, in that order, when their behaviors require them; they come last so the labels above do not render inside their sections. The testing content goes under `## Testing` (or the template's testing heading). When `### Flow` is present, a `---` line with a blank line on each side SHALL come before `### Flow` and after its diagram, so the diagram stands apart from the prose; without `### Flow` there is no `---` line. The agent MUST NOT rename or reorder the labels or headings, add labels such as `Idea:` or `Changes:`, or leave an empty optional label.
 
 #### Scenario: Null-safe helper with a test
 
 - **GIVEN** a repo with no PR template and a branch that makes `add` treat null as 0 and adds `math.test.js`
 - **WHEN** the user asks for a PR description
-- **THEN** the body has `## Summary` with `Why:`, `How:` and `Risk:` lines, then `## Testing`; it has no `Flow:` or `How to review:` line
+- **THEN** the body has `## Summary` with `Why:`, `How:` and `Risk:` lines, then `## Testing`; it has no `### Flow` or `### How to review` heading
 
 #### Scenario: Repository template present
 
@@ -50,7 +50,7 @@ When the agent proposes a PR title, it SHALL write the ticket key (when there is
 
 ### Behavior: Why before how (need + intuition first)
 
-Under `Why:` the agent SHALL explain why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") does not explain the need.
+Under `Why:` the agent SHALL explain why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") does not explain the need. When `Why:` holds both the need and the idea, it SHALL be two short paragraphs: the need first, then the idea and its trade-off.
 
 - For a feature: the goal the change serves, the gap that blocks it, what callers cannot do or must keep doing because of it, then the idea that makes the approach work and its trade-off, if any.
 - For a fix: what the code does or fails to guarantee, stated as the precise technical mechanism, followed by the observed impact in a sentence or two as evidence, then the idea of the fix. `Why:` SHALL open with the mechanism, not with an incident narrative or a date.
@@ -79,7 +79,7 @@ Under `Why:` the agent SHALL explain why the change is needed and the intuition 
 
 ### Behavior: How is short and grouped by concern
 
-`How:` SHALL open, on the label's line, with one or two sentences that name the main addition by its code name, say what it returns or does, and name the existing behavior or data it builds on ("Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files."). Bullets, when used, follow those sentences, never start the section, and do not repeat them. After it the agent SHALL write two to four full sentences or bullets that say what changes for callers, grouped by concern (for example validation, storage, API), not by file. Each states a decision a reviewer should judge, readable without the diff. The agent MUST NOT use noun-phrase fragments, list files or commits, or repeat what code comments, values files, the ticket or the `Flow:` diagram already carry. An edge case appears in `How:` only with a concrete example that makes it understandable; otherwise it is left to the diagram or the testing section. When the change is one step of a rollout or migration, the plan SHALL be one of the bullets, including when the new component starts being used. When the diff includes a refactor that exists only to make the change possible, one bullet SHALL say why it was needed and whether it changes behavior.
+`How:` SHALL open, on the label's line, with one or two sentences that name the main addition by its code name, say what it returns or does, and name the existing behavior or data it builds on ("Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files."). Bullets, when used, follow those sentences, never start the section, and do not repeat them. After it the agent SHALL write two to four full sentences or bullets; each bullet starts with a bold lead that names the part it changes as the `### Flow` diagram or the code names it (a step, component or type), never a made-up label, and the bullets follow the order of the request path. They say what changes for callers, grouped by concern (for example validation, storage, API), not by file. Each states a decision a reviewer should judge, readable without the diff. The agent MUST NOT use noun-phrase fragments, list files or commits, or repeat what code comments, values files, the ticket or the `### Flow` diagram already carry. An edge case appears in `How:` only with a concrete example that makes it understandable; otherwise it is left to the diagram or the testing section. When the change is one step of a rollout or migration, the plan SHALL be one of the bullets, including when the new component starts being used. When the diff includes a refactor that exists only to make the change possible, one bullet SHALL say why it was needed and whether it changes behavior.
 
 #### Scenario: Multi-file feature
 
@@ -95,29 +95,29 @@ Under `Why:` the agent SHALL explain why the change is needed and the intuition 
 
 ### Behavior: Component diagram when structure matters
 
-When the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service, the agent SHALL add a `Flow:` label followed by a plain-text diagram in a fenced `text` code block. The diagram reads top-down along one path, from the entry point to the response, one step per line with its crate or service in parentheses; it marks the new or changed part, and shows each decision as a side branch with its outcome (a refusal, an error status, an early return, a retry), with a concrete example where the condition alone is unclear. For a restructuring it may show before and after. When the steps stay the same, such as a new check inside one function, the agent SHALL omit `Flow:`. The agent MUST NOT use Mermaid or another diagram language.
+When the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service, the agent SHALL add a `### Flow` heading followed by a plain-text diagram in a fenced `text` code block. The diagram reads top-down along one path, from the entry point to the response, one step per line with its crate or service in parentheses; it marks the new or changed part, and shows each decision as a side branch with its outcome (a refusal, an error status, an early return, a retry), with a concrete example where the condition alone is unclear. For a restructuring it may show before and after. When the steps stay the same, such as a new check inside one function, the agent SHALL omit `### Flow`. The agent MUST NOT use Mermaid or another diagram language.
 
 #### Scenario: New planner called from a handler
 
 - **GIVEN** a branch that extracts a pure planner module called from a handler that reads and writes the database
 - **WHEN** the user asks for a PR description
-- **THEN** a `Flow:` line is followed by a fenced plain-text diagram that runs top-down handler → planner → database, marks the planner as new, and shows the no-op decision as a branch
+- **THEN** a `### Flow` heading is followed by a fenced plain-text diagram that runs top-down handler → planner → database, marks the planner as new, and shows the no-op decision as a branch
 
 #### Scenario: Validation inside one function
 
 - **GIVEN** a branch that only adds an empty-input check inside one function
 - **WHEN** the user asks for a PR description
-- **THEN** there is no `Flow:` line
+- **THEN** there is no `### Flow` heading
 
 ### Behavior: Review guide for larger changes
 
-When the diff changes logic in three or more files, or has several commits with distinct changes, the agent SHALL add `How to review:` with up to three bullets: where to start (the core of the change and why), what to look at hardest (the part most likely to be wrong and what could go wrong), and what to skim (mechanical parts and why they are safe). For smaller diffs the agent SHALL omit it.
+When the diff changes logic in three or more files, or has several commits with distinct changes, the agent SHALL add a `### How to review` heading with a table of up to three rows and the columns blank, `Where`, `Why`: `1. Start with` (the core of the change and why), `2. Core logic` (the part most likely to be wrong and what could go wrong), and `3. Skim` (mechanical parts and why they are safe). For smaller diffs the agent SHALL omit it.
 
 #### Scenario: Feature plus mechanical refactor
 
 - **GIVEN** a branch with one commit that adds request checks and a query, and one commit that renames a type across many files
 - **WHEN** the user asks for a PR description
-- **THEN** `How to review:` points to the request checks and query first, names the risky part with its failure mode, and marks the rename commit as safe to skim
+- **THEN** `### How to review` points to the request checks and query first, names the risky part with its failure mode, and marks the rename commit as safe to skim
 
 ### Behavior: Risk is stated explicitly
 

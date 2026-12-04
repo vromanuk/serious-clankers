@@ -1,125 +1,113 @@
 ---
 name: pr-description
-spec_hash: 473461aa5968
 description: >
-  Draft pull-request titles and descriptions from committed branch changes. Use when the
-  user asks to write, draft, or generate a PR description, fill a PR body, or
-  summarize changes for a PR. Not for full multi-lens code review or commit
-  messages alone.
+  Drafts or updates pull-request titles and descriptions from committed branch changes: why the
+  change exists and its intuition, what changes, the flow when it changes, a review guide, risk
+  and testing. Use when the user asks to write, draft, generate, update or refine a PR title or
+  description, fill a PR body, summarize a branch for a PR, or refresh a description after new
+  commits, even when they only say "PR body" or "write up this branch". Not for code review
+  alone or commit messages.
+spec_hash: f5bd9cde66aa
 ---
 
 # PR description
 
-Write a PR body a reviewer can use: why the change exists, how it works, how it was checked. Same labels, same order, every time:
-
-```text
-Why: <the missing contract and its consequence>
-
-How: <intuition for the approach, then the mechanism>
-
----
-
-<diagram or changed components — only when the change crosses components>
-
----
-
-Testing: <what was run or what to run>
-
-Notes: <optional: review tips, risks, follow-ups>
-```
-
-No other labels, no `## Summary`-style headings, no `Idea:` line.
-
-## Title
-
-Ticket key, a colon, then one sentence that starts with a verb and names what changes and for which service, table or component:
-
-```text
-ABC-123: Add staging DNS for the orders-api
-```
-
-No team, area or type prefix after the ticket key (`payments:`, `infra:`, `feat:`), even when older titles in the repo have one: it does not say what changes, and a reader cannot tell whether it names a team, a folder or a service.
+Write a PR a reviewer can act on: why it exists and the idea behind it, what changes, where to start reviewing, what can break, how it was tested.
 
 ## Workflow
 
 1. **Read the committed changes.** Base = the branch the user named, else the default branch. Run `git merge-base HEAD <base>`, then `git log --oneline <merge-base>..HEAD`, `git diff --name-status <merge-base>...HEAD`, and read enough of `git diff <merge-base>...HEAD` to explain the change. Commit subjects alone are not enough. Ignore uncommitted edits unless the user asked to include work in progress.
-2. **Fetch the ticket** if a key is in the branch, title, or user text. Use it for the need; do not paste it.
-3. **Draft** with the rules below, then reread each sentence and cut what a reviewer would not miss.
-4. **Deliver** the body, and put it in the PR if the user asked to open or update one.
+2. **Updating an existing description:** first compare each of its sentences with the current diff and tell the user which ones no longer hold. Then rewrite.
+3. **Read the ticket** when a key is in the branch, title or user text and a ticket tool is available. Use it for the need; do not paste it.
+4. **Draft** with the rules below.
+5. **Check the draft** before delivering, and fix what fails: every claim traces to the diff, the ticket or the user; the labels follow the shape below; `Risk:` is answered; no sentence uses a person's verb for a system; a reviewer would miss each sentence if it were cut.
+6. **Deliver** the body. To open or update the PR, write the body to a file and pass the file (`gh pr create --body-file`, `gh pr edit --body-file`), so the shell does not change backticks or line breaks.
 
-## Why
+## Shape
 
-The missing contract and what it causes, in the system's own names, so a reviewer new to the area gets the need.
+Fill the repo's PR template if it has one (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`): the labels go under its description heading, testing under its testing heading. Otherwise:
 
-- **Feature:** the value that is not available (signal, field, row) and the caller that cannot get it.
-- **Fix:** open with what the code does or fails to guarantee, as the precise mechanism, then the observed impact in a sentence or two as evidence. "The TCP connect blocks until the kernel stops retrying the SYN (~2 min on Linux)", not "it gets no reply and waits". Not "In the March 3 rollout, …".
-- **Step toward a larger goal** (migration, cutover, teardown): open with one sentence naming the goal, then what blocks it and why. Without it, the change has no visible purpose.
-- Replace team shorthand with plain words, or define it on first use ("two replicas per shard", not "A/B").
-- Write natural sentences: a subject doing something with an ordinary verb. "Only that certificate can read customer accounts", not "that certificate is the one granted"; "the certificate is defined in the old service's chart", not "the old service is what creates it".
+```text
+## Summary
 
-## How
+Why: <the missing contract and its consequence, then the intuition behind the change>
 
-The approach first (for example, the existing pattern it extends), then the mechanism, with paths or symbols where they help. If a refactor exists only to make the change possible, say why it was needed and whether it changes behavior.
+How: <2–4 sentences or bullets: what changes, by concern>
 
-- Open with a full sentence that says what the PR adds or changes ("Adds helm values for … in …"), not a noun phrase ("Production values for …").
-- Every bullet is a full sentence a reviewer understands without the diff. No fragments joined by colons or semicolons ("12Gi pods, 2 to 6 replicas: …").
-- Keep only the decisions a reviewer should judge. Leave out what code comments, values files or the ticket already carry, and side changes (image bumps, doc or link tweaks).
-- If the change is one step of a rollout or migration, state the plan as its own bullet. Say when and how the new thing gets used; do not call it unused or "nobody reads it" if a later step uses it.
-- Technical, plain wording; no casual phrasing.
+Flow: <only when a request path or component boundary changes>
+
+How to review: <only for larger diffs>
+
+Risk: <breaking change, authorization, data, deploy order — answered>
+
+Notes: <optional: stack position, rejected alternative, feedback wanted, follow-ups>
 
 ## Testing
 
-Short: which tests cover the change and where it was verified, with a link to the ticket or PR that holds the evidence. No command output, counts or step lists.
+<behaviors covered, where verified, what was not tested>
+```
 
-- For a config-only or deploy PR, point to the tests and verification of the code it deploys (for example, "covered by unit tests and verified in staging: ABC-…").
-- Never a bare "N/A" or "tested". Claim only runs the session, the user, or a linked ticket or merged PR shows.
+Keep the labels and their order, with no other labels (`Idea:`, `Changes:`) and no empty optional label: reviewers and review tools find each answer in the same place in every PR.
 
-## Leave out
+## Title
 
-Anything that does not help a reviewer judge the change: file or env-var inventories, commit-by-commit lists, raw metric dumps, reproduction commands, line counts. Point to the ticket or commit instead. No "please review" checklists or filler. Do not implement anything when only the description was asked for.
+Ticket key, a colon, then one sentence that starts with a verb and names what changes. In a repo with several components (services, crates, helm charts, packages), put the changed components between the key and the sentence:
+
+```text
+ABC-123: orders-api: Add request validation
+ABC-456: metrics-common, metrics-api: Add a metric listing endpoint
+```
+
+A component is a part that is built, deployed or released on its own; a folder that groups files for several components (`platform/`, `infra/`) is not one. The scope names components only, never a team, a grouping folder or a change type (`payments:`, `infra:`, `feat:`), because it tells a reviewer which deployable part changes. When no changed file sits in a component's own directory, write no scope (`ABC-789: Add the alerts-api DNS record`); never make up a scope name. Decide the scope from these rules; do not copy the scope of older titles or commits, which often break them.
+
+## Why
+
+The missing contract and what it causes, in the system's own names; then one or two sentences of intuition: the idea that makes the approach work, before any mechanism.
+
+- **Feature:** the value that is not available, the caller that cannot get it, then the idea that provides it ("reads the small per-day index files, as the older API does, so a listing stays cheap").
+- **Fix:** open with what the code does or fails to guarantee, as the precise mechanism ("the TCP connect blocks until the kernel stops retrying the SYN, ~2 min on Linux"), then the observed impact in a sentence as evidence, then the idea of the fix. Never open with an incident date.
+- **Step toward a larger goal** (migration, cutover, teardown): open with one sentence naming the goal, then what blocks it and why.
+- Replace team shorthand with plain words, or define it on first use.
+- Never a file list or a description of the implementation.
+
+## How
+
+Two to four full sentences or bullets on what changes for callers, grouped by concern (validation, storage, API), not by file. Each states a decision a reviewer should judge, readable without the diff.
+
+- No noun-phrase fragments, file or commit lists, or details that code comments, values files or the ticket already carry. A value belongs in `How:` only with the reason for it.
+- One step of a rollout or migration: make the plan a bullet, including when the new component starts being used.
+- A refactor that only enables the change: one bullet on why it was needed and whether it changes behavior.
+
+## Flow
+
+Add `Flow:` only when the change alters a request path or crosses component boundaries. Draw one path in plain text (a sequence of calls between components, or before and after for a restructuring) and mark the new part. Use plain text, never Mermaid or another diagram language: plain text reads the same in the web view, email notifications and the terminal. Omit it for a change inside one component, where the diagram would show one box.
+
+## How to review
+
+Add it when the diff changes logic in three or more files, or has several commits with distinct changes; below that, a reviewer finds the core without help. Up to three bullets:
+
+- **Start with** the core of the change, and why.
+- **Look hardest at** the part most likely to be wrong, and what could go wrong.
+- **Skim** the mechanical parts, and why they are safe.
+
+## Risk
+
+Always present, one or two sentences: does the change break a public API, protocol, config or stored data format (and what must callers change), change authentication or authorization, migrate data, or depend on a deploy order? When none applies, say so: "No breaking change; no change to authorization, stored data or deploy order."
+
+## Testing
+
+Which behaviors the tests cover (named by behavior, not "added tests"), where it was verified, a link to the ticket or PR with the evidence, and what was not tested when that matters. No command output, counts or step lists: they show that something ran, not which behavior it proves. For a config-only or deploy PR, point to the tests and verification of the code it deploys. Never a bare "N/A", "tested" or "no testing required". A check that was not run is not evidence: say it was not run.
+
+## Wording
+
+Technical, plain words. Describe systems with the operation's verb, never a person's: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never "asks", "knows", "wants", "answers", "sees", "lets". No metaphors, coined labels or vague qualities ("robust", "seamless", "properly").
+
+## Never
+
+- Filler, "please review" checklists, file or env-var inventories, commit-by-commit lists, raw metric dumps, reproduction commands, line counts. Point to the ticket or commit instead.
+- Features, files, tests, deploys or checks the diff, the session or the user do not support.
+- Implementing anything when only the description was asked for.
 
 ## Examples
 
-Small feature, no diagram:
-
-```text
-Why: Warehouses WH-104 and WH-105 are not on the replication allowlist, so their orders are not copied to the reporting database.
-
-How: Adds both warehouse IDs to `replicatedWarehouses` in `replication-config.yaml`, next to the existing warehouses.
-
-Testing: Config review only. Confirm both IDs appear in the rendered allowlist.
-```
-
-Deploy step of a migration (config only):
-
-```text
-How: Adds helm values for the new export worker in production, in the same shape as staging. It runs next to the legacy exporter and writes to the `exports-v2` bucket.
-- Migration plan: new customers are served from the new bucket from the start. After the bucket's 30-day retention, the existing customers move to it, and the legacy exporter is turned off.
-- Each pod gets 12Gi of memory, and the worker scales between 2 and 6 pods, because production holds far more rows than staging.
-
-Testing: The worker is covered by unit tests and was verified in staging against the legacy export: ABC-123.
-```
-
-One step of a teardown (config only):
-
-```text
-Why: We want to tear down the legacy exporter (its service, database and old bucket). Before we can remove it, the new export worker has to stop depending on it. Today the worker uses the legacy exporter's client certificate, since only that certificate can read customer accounts from the accounts API. The certificate is defined in the legacy exporter's helm chart, so removing the legacy app would delete it too.
-
-How: Moves ownership of the certificate to the export worker, in staging and production. The worker declares the same certificate as the legacy chart (same name, common name and secret), so cert-manager keeps the existing one and nothing changes for the accounts API.
-
-Testing: helm template for staging and production renders a certificate identical to the legacy chart's.
-```
-
-Fix with an enabling refactor:
-
-```text
-Why: `create_balanced_channel` opens connections without a connect timeout. If the TCP handshake never completes, as can happen right after the server pod restarts, the connect blocks until the kernel stops retrying the SYN (~2 min on Linux), and every request on that channel waits behind it until its own request timeout.
-
-orders-api hit this during the last inventory-service deploy. inventory-service runs two replicas per shard and restarts them one at a time, and orders-api sends each read to both, so one replica being down normally goes unnoticed. This time orders-api took ~2 min to reconnect to the first replica after its restart. The second one restarted in the meantime, so for ~90 s neither was reachable and checkout requests failed at their 5 s deadline. ABC-456.
-
-How: `GrpcClientConfig` gets `connect_timeout` (default 1 s) and `create_balanced_channel` applies it, so a stuck connect fails fast and the read is served by the other replica. The field is why many files change: the struct had no constructor, so every hand-written config listed all fields. The PR adds `GrpcClientConfig::new(host, api_port)` and moves those configs to struct update syntax, with no behavior change.
-
-Testing: `cargo test -p grpc-common`; `call_fails_within_three_seconds_when_the_server_never_accepts_the_connection` failed before the fix. Staging restart under load: ~5 s requests for 2 min before, slowest 0.69 s after (commands in ABC-456).
-
-Notes: The refactor commit is mechanical; check that each config keeps its non-default values.
-```
+Worked examples (small config change, feature across components with Flow and How to review, deploy step of a migration, fix with an enabling refactor): `references/examples.md`. Open it when drafting one of those kinds.

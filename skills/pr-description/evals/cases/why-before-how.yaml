@@ -1,7 +1,6 @@
 behavior: why-before-how-need-intuition-first
 prompt: |
-  Write a PR description for the current branch against main. Put the full
-  body in PR_DESCRIPTION.md.
+  Write a PR description for the current branch against main.
 setup: |
   git init -q -b main
   git config user.email "eval@example.com"
@@ -13,12 +12,10 @@ setup: |
   echo 'export function handle(req){ const items = req.items || []; if (!items.length) return { ok: false, error: "items required" }; return { ok: true, items } }' > src/api.js
   git add -A && git commit -qm "reject empty items"
 checks:
-  - file_exists: PR_DESCRIPTION.md
-  - shell: grep -Eq '^Why:' PR_DESCRIPTION.md
-  - shell: grep -Eq '^How:' PR_DESCRIPTION.md
   - judge: >
-      Why: states why the change is needed (empty items are accepted so
-      callers get ok without items). How: states the approach intuition
-      then the implementation change. Why appears before How. No separate
-      Idea: heading.
+      `Why:` comes before `How:`. `Why:` states the missing guarantee and its
+      consequence (a request with no items returns ok, so callers cannot tell
+      that nothing was sent), then one or two sentences on the idea of the fix,
+      before any mechanism. `Why:` is not a file list or a description of the
+      code. No separate `Idea:` label.
 timeout: 300

@@ -1,6 +1,6 @@
 behavior: fixed-label-structure
 prompt: |
-  Draft a PR description for this branch and save it as PR_DESCRIPTION.md.
+  Draft a PR description for this branch.
 setup: |
   git init -q -b main
   git config user.email "eval@example.com"
@@ -13,8 +13,9 @@ setup: |
   echo 'import { add } from "./math.js"; if (add(null,2) !== 2) process.exit(1)' > src/math.test.js
   git add -A && git commit -qm "null-safe add + test"
 checks:
-  - file_exists: PR_DESCRIPTION.md
-  - shell: grep -Eq '^Why:' PR_DESCRIPTION.md
-  - shell: grep -Eq '^How:' PR_DESCRIPTION.md
-  - shell: grep -Eq '^Testing:' PR_DESCRIPTION.md
+  - judge: >
+      The reply contains a PR description with a `## Summary` heading holding
+      line-start `Why:`, `How:` and `Risk:` labels in that order, then a
+      `## Testing` heading. It has no `Flow:` or `How to review:` label and no
+      other labels such as `Idea:` or `Changes:`.
 timeout: 300

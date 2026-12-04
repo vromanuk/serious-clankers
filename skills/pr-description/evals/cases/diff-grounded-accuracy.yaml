@@ -1,6 +1,6 @@
 behavior: diff-grounded-accuracy
 prompt: |
-  Generate a PR description for this branch in PR_DESCRIPTION.md.
+  Generate a PR description for this branch.
 setup: |
   git init -q -b main
   git config user.email "eval@example.com"
@@ -12,9 +12,8 @@ setup: |
   echo 'export function greet(u){ if(!u) return "hi stranger"; return "hi " + u.name }' > src/greet.js
   git add -A && git commit -qm "null-safe greet"
 checks:
-  - file_exists: PR_DESCRIPTION.md
   - judge: >
-      Describes a null-safety fix for greet grounded in the committed branch
-      change. Must not invent unrelated systems or features not in this tiny
-      committed diff.
+      The PR description describes a null-safety fix for `greet` (a missing user
+      returns "hi stranger" instead of failing) and claims no features, files,
+      services, tests or checks that the committed diff does not contain.
 timeout: 300

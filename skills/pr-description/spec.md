@@ -2,61 +2,74 @@
 
 ## Intent
 
-Make the agent write pull-request descriptions with the same labeled structure every time, so a reviewer can scan them: **Why** (the missing contract and its consequence), **How** (intuition for the approach, then the mechanism), **Testing** (what was checked). Unguided agents invent freeform layouts, dump file lists, bury the need, narrate incidents instead of explaining the defect, and leave empty testing placeholders.
+Make the agent write pull-request titles and descriptions a reviewer can act on: why the change exists and the idea behind it, what changes for callers, how the request flow changes when it does, where to start reviewing and what to look at hardest, what can break, and how the change was tested. The same sections in the same order every time, inside the repository's PR template, so reviewers and automated reviewers can scan them.
+
+Unguided agents invent freeform layouts, dump file lists, bury the need, narrate incidents instead of explaining the defect, describe mechanics a reviewer does not need, use vague or human-sounding wording for systems ("asks", "knows"), leave the risk unstated, and let the description go stale as commits are added. Reviewer tools (CodeRabbit, Sourcery, Qodo, Claude Code Review) converge on a short intent summary, a guide to where review effort belongs, explicit risk answers, and diagrams only when a flow changes; this skill applies those ideas in plain text.
 
 ## Triggers
 
-- **SHOULD** apply when the user asks to write, draft, or generate a PR description, fill in a PR body, or asks what to put in the pull request.
+- **SHOULD** apply when the user asks to write, draft, generate, update or refine a PR title or description, or to fill in a PR body.
 - **SHOULD** apply when the user asks to summarize the branch or diff *for a PR* (not a free-form essay).
 - **SHOULD NOT** apply when the user only wants a code review (use skeptic) without a PR write-up.
-- **SHOULD NOT** apply when the user only wants a git commit message (use a commit skill if present).
+- **SHOULD NOT** apply when the user only wants a git commit message.
 - **SHOULD NOT** apply when the user wants the feature implemented rather than described.
 
 ## Behaviors
 
 ### Behavior: Fixed label structure
 
-The agent SHALL emit the PR body with these line-start labels, in this order, each as `Label: ` followed by content: `Why:`, `How:`, `Testing:`. `Testing:` is required unless the user asked for Why/How only. An optional `Notes:` (review tips, risks, follow-ups) MAY follow `Testing:`. The agent MUST NOT rename or reorder the labels, substitute freeform markdown headings (`## Summary`), or add an `Idea:` label.
+The agent SHALL fill the repository's PR template when one exists (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`); otherwise it SHALL use the headings `## Summary` and `## Testing`. Under `## Summary` (or the template's description heading) the agent SHALL write these line-start labels in this order: `Why:`, `How:`, then `Flow:` and `How to review:` when their behaviors require them, then `Risk:`, then an optional `Notes:` (stack position, rejected alternative, the feedback wanted, follow-ups). The testing content goes under `## Testing` (or the template's testing heading). The agent MUST NOT rename or reorder the labels, add labels such as `Idea:` or `Changes:`, or leave an empty optional label.
 
-#### Scenario: Config whitelist fix
+#### Scenario: Null-safe helper with a test
 
-- **GIVEN** a branch that adds two gateway IDs to a config list
+- **GIVEN** a repo with no PR template and a branch that makes `add` treat null as 0 and adds `math.test.js`
 - **WHEN** the user asks for a PR description
-- **THEN** the body starts with `Why:` stating the sites were not whitelisted, then `How:` stating the IDs were added to the named config list
+- **THEN** the body has `## Summary` with `Why:`, `How:` and `Risk:` lines, then `## Testing`; it has no `Flow:` or `How to review:` line
+
+#### Scenario: Repository template present
+
+- **GIVEN** a repo whose `.github/PULL_REQUEST_TEMPLATE.md` has `## Description` and `## Test plan`
+- **WHEN** the user asks for a PR description
+- **THEN** the labels sit under `## Description` and the testing content under `## Test plan`; no `## Summary` heading is added
 
 ### Behavior: Title names the change
 
-When the agent proposes a PR title, it SHALL write the ticket key (when there is one), a colon, then one sentence that starts with a verb and names what changes and for which service, table or component: `ABC-123: Add staging DNS for the orders-api`. The agent MUST NOT add a team, area or type prefix after the ticket key (`payments:`, `infra:`, `feat:`), even when older titles in the repo have one: such a prefix does not say what changes, and a reader cannot tell whether it names a team, a folder or a service.
+When the agent proposes a PR title, it SHALL write the ticket key (when there is one), a colon, then one sentence that starts with a verb and names what changes. In a repository with several components (services, crates, helm charts, packages), the agent SHALL put the scope between the key and the sentence: the names of the changed components, comma-separated (`ABC-123: orders-api: Add request validation`). A component is a part that is built, deployed or released on its own; a folder that groups files for several components is not one. The scope MUST name components, never a team, a grouping folder, or a change type (`payments:`, `infra:`, `feat:`). When no changed file sits in a component's own directory, the title SHALL have no scope; the agent MUST NOT make up a scope name. The agent SHALL decide the scope from these rules, never by copying the scope of older titles or commits.
 
-#### Scenario: DNS record in an infrastructure repo
+#### Scenario: Monorepo crate change
 
-- **GIVEN** a branch that adds one DNS record under a `payments/` folder, in a repo whose older titles read `ABC-1: payments: add … DNS`
-- **WHEN** the user asks for a PR description and title
-- **THEN** the title reads `ABC-…: Add staging DNS for the <service>`, with no `payments:` prefix
+- **GIVEN** a monorepo of Rust crates and a branch that changes `metrics-api` and `metrics-common`
+- **WHEN** the user asks for a PR title
+- **THEN** the title reads `ABC-…: metrics-common, metrics-api: Add …`
+
+#### Scenario: DNS record in a team folder
+
+- **GIVEN** a branch that adds an `alerts-api` DNS record under a `platform/` folder, in a repo whose older titles read `ABC-1: platform: add … DNS`
+- **WHEN** the user asks for a PR title
+- **THEN** the title starts with the ticket key, names `alerts-api`, starts its sentence with a verb, and has no `platform:` prefix
 
 ### Behavior: Why before how (need + intuition first)
 
-Under `Why:` the agent SHALL state the missing contract and its consequence in the system's own names, so a reviewer new to the area understands the need:
+Under `Why:` the agent SHALL state the missing contract and its consequence in the system's own names, then the intuition behind the change: one or two sentences, in plain technical terms, on the idea that makes the approach work, before any mechanism.
 
-- For a feature: the value that is not available and the caller that cannot get it.
-- For a fix: what the code does or fails to guarantee, stated as the precise technical mechanism, followed by the observed impact in a sentence or two as evidence. `Why:` SHALL open with the mechanism, not with an incident narrative or a date.
-- For one step toward a larger goal (a migration, cutover or teardown): `Why:` SHALL open with one sentence naming that goal, then state what blocks it and why. Without the goal, a reviewer sees a change with no visible purpose.
+- For a feature: the value that is not available, the caller that cannot get it, then the idea that provides it.
+- For a fix: what the code does or fails to guarantee, stated as the precise technical mechanism, followed by the observed impact in a sentence or two as evidence, then the idea of the fix. `Why:` SHALL open with the mechanism, not with an incident narrative or a date.
+- For one step toward a larger goal (a migration, cutover or teardown): `Why:` SHALL open with one sentence naming that goal, then state what blocks it and why.
 - Team shorthand SHALL be replaced with plain words or defined where first used.
-- Sentences SHALL read as natural prose: a subject doing something with an ordinary verb ("only that certificate has access to …", "the certificate is defined in the legacy chart"), not inverted or stilted constructions ("is the one granted", "X is what creates it").
 
-`Why:` MUST NOT be a file list or describe the implementation. Under `How:` the agent SHALL give the intuition for the approach first (for example, the existing pattern it extends), then the mechanism.
+`Why:` MUST NOT be a file list or a description of the implementation.
 
-#### Scenario: Feature branch PR
+#### Scenario: Feature that reuses an existing data source
 
-- **GIVEN** a branch that adds input validation to a public API
+- **GIVEN** a branch that adds a metric listing which reads small per-day index files instead of data files
 - **WHEN** the user asks for a PR description
-- **THEN** `Why:` states that empty input is accepted so callers get a bad success, and `How:` gives the approach and then the implementation
+- **THEN** `Why:` states that clients cannot list a device's metrics before requesting their values, then gives the idea: reading the small per-day index files, as the older API does, keeps a listing cheap
 
 #### Scenario: Reliability fix after an outage
 
 - **GIVEN** a branch that adds a missing connect timeout after a deploy caused errors
 - **WHEN** the user asks for a PR description
-- **THEN** `Why:` opens with the missing timeout and what it makes the code do (a TCP connect blocking until the kernel stops retrying the SYN), then gives the outage briefly as evidence; it does not open with "In the <date> rollout"
+- **THEN** `Why:` opens with the missing timeout and what it makes the code do (a TCP connect blocking until the kernel stops retrying the SYN), gives the outage briefly as evidence, then states the idea: fail the connect fast so the request moves to the other replica
 
 #### Scenario: One step of a teardown
 
@@ -64,61 +77,83 @@ Under `Why:` the agent SHALL state the missing contract and its consequence in t
 - **WHEN** the user asks for a PR description
 - **THEN** `Why:` opens with the teardown goal in one sentence, then explains that the replacement still depends on the legacy app for that certificate and what removing the app would break
 
-#### Scenario: Why is only a file dump
+### Behavior: How is short and grouped by concern
 
-- **GIVEN** a multi-file feature branch
+Under `How:` the agent SHALL write two to four full sentences or bullets that say what changes for callers, grouped by concern (for example request checks, file lookup, streaming), not by file. Each states a decision a reviewer should judge, readable without the diff. The agent MUST NOT use noun-phrase fragments, list files or commits, or repeat what code comments, values files or the ticket already carry. When the change is one step of a rollout or migration, the plan SHALL be one of the bullets, including when the new component starts being used. When the diff includes a refactor that exists only to make the change possible, one bullet SHALL say why it was needed and whether it changes behavior.
+
+#### Scenario: Multi-file feature
+
+- **GIVEN** a branch that touches twelve files across a service, a handler and tests
 - **WHEN** the user asks for a PR description
-- **THEN** `Why:` states the problem, not the changed paths
-
-### Behavior: Enabling refactor explained
-
-When the diff includes a refactor that exists only to make the change possible, the agent SHALL say under `How:` why it was needed and whether it changes behavior. The agent MAY say under `Notes:` how to review it.
+- **THEN** `How:` has at most four sentences or bullets, each naming a concern and its decision, and no file inventory
 
 #### Scenario: Constructor added so a new config field does not touch every caller
 
 - **GIVEN** a branch that adds a config field, plus a constructor and a migration of hand-written configs to it
 - **WHEN** the user asks for a PR description
-- **THEN** `How:` explains that the field alone would have required editing every hand-written config, that the constructor removes that cost, and that the migration changes no behavior
-
-### Behavior: How in full sentences, decisions only
-
-Under `How:` the agent SHALL open with a full sentence that names what the PR adds or changes, and SHALL write every bullet as a full sentence a reviewer understands without the diff. The agent MUST NOT use noun-phrase openers ("Production values for …") or fragments joined by colons or semicolons. `How:` SHALL keep only the decisions a reviewer should judge; it MUST NOT repeat what code comments, values files or the ticket already carry, or list side changes (image bumps, doc or link tweaks). When the change is one step of a rollout or migration, the agent SHALL state the plan as its own bullet, including when the new component starts being used, and MUST NOT describe it as unused if a later step uses it.
-
-#### Scenario: Deploy step of a migration
-
-- **GIVEN** a config-only branch that deploys a new service to production next to the legacy one, plus an image bump and a doc update
-- **WHEN** the user asks for a PR description
-- **THEN** `How:` opens with "Adds helm values for … in …", has a bullet for the migration plan (who uses the new bucket first, when the rest move), states sizing as a full sentence with its reason, and does not list the image bump or the doc update
+- **THEN** one `How:` bullet explains that the field alone would have required editing every hand-written config, that the constructor removes that cost, and that the migration changes no behavior
 
 ### Behavior: Component diagram when structure matters
 
-When the change crosses components or changes boundaries, the agent SHALL include a plain-text diagram or changed-components sketch in its own block between two `---` lines, after `How:` and before `Testing:`, never inside the `How:` paragraph. For a single-site change the agent SHALL omit the block (no empty `---` pair).
+When the change alters a request path or crosses component boundaries, the agent SHALL add a `Flow:` label followed by a small plain-text diagram (a sequence of calls between components, or before and after for a restructuring) that shows one path and marks the new or changed part. For a change inside one component the agent SHALL omit `Flow:`. The agent MUST NOT use Mermaid or another diagram language.
 
-#### Scenario: Multi-module change
+#### Scenario: New planner called from a handler
 
-- **GIVEN** a branch that introduces a new pure planner called from a shell handler
+- **GIVEN** a branch that extracts a pure planner module called from a handler that reads and writes the database
 - **WHEN** the user asks for a PR description
-- **THEN** a short sketch of how the pieces connect sits between `---` lines after `How:` and before `Testing:`
+- **THEN** a `Flow:` line is followed by a plain-text sketch of handler → planner → database with the planner marked as new
+
+#### Scenario: Validation inside one function
+
+- **GIVEN** a branch that only adds an empty-input check inside one function
+- **WHEN** the user asks for a PR description
+- **THEN** there is no `Flow:` line
+
+### Behavior: Review guide for larger changes
+
+When the diff changes logic in three or more files, or has several commits with distinct changes, the agent SHALL add `How to review:` with up to three bullets: where to start (the core of the change and why), what to look at hardest (the part most likely to be wrong and what could go wrong), and what to skim (mechanical parts and why they are safe). For smaller diffs the agent SHALL omit it.
+
+#### Scenario: Feature plus mechanical refactor
+
+- **GIVEN** a branch with one commit that adds request checks and a query, and one commit that renames a type across many files
+- **WHEN** the user asks for a PR description
+- **THEN** `How to review:` points to the request checks and query first, names the risky part with its failure mode, and marks the rename commit as safe to skim
+
+### Behavior: Risk is stated explicitly
+
+The agent SHALL write a `Risk:` line that answers, in one or two sentences, whether the change breaks a public API, protocol, config or stored data format (and what callers must change), changes authentication or authorization, migrates data, or depends on a deploy order. When none applies, the line SHALL say so explicitly ("No breaking change; no change to authorization, stored data or deploy order."). The agent MUST NOT omit the line or leave it as a placeholder.
+
+#### Scenario: Renamed response field
+
+- **GIVEN** a branch that renames a public JSON response field from `user_name` to `username`
+- **WHEN** the user asks for a PR description
+- **THEN** `Risk:` names the renamed field and what clients must change
+
+#### Scenario: Internal-only change
+
+- **GIVEN** a branch that adds a private helper and its unit test
+- **WHEN** the user asks for a PR description
+- **THEN** `Risk:` states that there is no breaking change and no change to authorization, stored data or deploy order
 
 ### Behavior: Testing section substance
 
-The agent SHALL keep `Testing:` short: which tests cover the change and where it was verified, with a link to the ticket or PR that holds the evidence. It MUST NOT include command output, counts or step lists. For a config-only or deploy PR, the agent SHALL point to the tests and verification of the code being deployed. The agent MUST NOT write a bare "N/A", "tested", or "no testing required".
+The agent SHALL keep the testing section short: which behaviors the tests cover (named by behavior, not "added tests"), where the change was verified, a link to the ticket or PR that holds the evidence, and what was not tested when that matters. It MUST NOT include command output, counts or step lists. For a config-only or deploy PR, the agent SHALL point to the tests and verification of the code being deployed. The agent MUST NOT write a bare "N/A", "tested", or "no testing required".
 
 #### Scenario: Tests already run
 
-- **GIVEN** the branch added a unit test and `cargo test` was the natural check
+- **GIVEN** the branch added a unit test for rejecting empty input
 - **WHEN** writing the PR description
-- **THEN** `Testing:` names the test or command and what it covers, not a bare "passed"
+- **THEN** the testing section names that behavior and the test file, not a bare "passed"
 
 #### Scenario: Config-only deploy PR
 
 - **GIVEN** a branch that only adds helm values for code merged earlier and verified in staging
 - **WHEN** writing the PR description
-- **THEN** `Testing:` is one sentence: covered by unit tests and verified in staging, with the ticket link; no helm output or check lists
+- **THEN** the testing section is one sentence: covered by unit tests and verified in staging, with the ticket link; no helm output or check lists
 
 ### Behavior: Diff-grounded accuracy
 
-The agent SHALL read the **committed** branch changes before drafting: find the merge base against the base branch the user named (else the default branch), list the files changed by those commits, and read enough of the diff to explain the change. The description MUST be grounded in that evidence plus any ticket or issue text. Uncommitted edits are excluded unless the user asked to include work in progress.
+The agent SHALL read the **committed** branch changes before drafting: find the merge base against the base branch the user named (else the default branch), list the files changed by those commits, and read enough of the diff to explain the change. The description MUST be grounded in that evidence plus any ticket or issue text. Uncommitted edits are excluded unless the user asked to include work in progress. When updating an existing description, the agent SHALL first compare each of its sentences with the current diff and report the sentences that no longer hold, then rewrite.
 
 #### Scenario: Only validation fix in the diff
 
@@ -126,13 +161,17 @@ The agent SHALL read the **committed** branch changes before drafting: find the 
 - **WHEN** the user asks for a PR description
 - **THEN** the description describes that validation fix and claims no unrelated features or services
 
-#### Scenario: Agent must look at commits first
+#### Scenario: Description went stale after new commits
 
-- **GIVEN** a feature branch with several commits ahead of main
-- **WHEN** the user asks for a PR description
-- **THEN** the agent drafts from the files changed by those commits, not from memory or commit subjects alone
+- **GIVEN** an existing description that says an RPC still returns UNIMPLEMENTED, and later commits that connect it
+- **WHEN** the user asks to update the PR description
+- **THEN** the agent first reports that sentence as stale, then writes a description that says the RPC is served
 
 ## Constraints
+
+### Constraint: Technical wording
+
+The agent MUST NOT describe systems with a person's verbs ("asks", "knows", "wants", "answers", "sees", "lets"), use metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). It uses standard technical terms and the operation's own verb: a client sends a request, a service returns rows, stores a value, requires a field, refuses a request.
 
 ### Constraint: Only what a reviewer needs
 
@@ -146,4 +185,4 @@ The agent MUST NOT claim features, files, tests, deploys, or manual checks that 
 
 The agent MUST NOT treat a PR-description request as permission to implement product changes; the description is the deliverable unless the user also asks to code.
 
-<!-- skillet-version: 1.7.0 -->
+<!-- skillet-version: 1.8.0 -->

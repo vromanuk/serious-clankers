@@ -6,6 +6,13 @@ Same ideas work in Rust, Go, Java, TypeScript, etc. Use the project’s comment 
 **This skill:** `comments.md`, `design-headers.md`.  
 **Naming:** `skeptic-naming`. **Composition / style:** `skeptic-conventions`.
 
+## Contents
+
+- General ideas
+- Do not state the obvious
+- Map onto this pack
+- Reviewing comments (checklist)
+
 ---
 
 ## General ideas

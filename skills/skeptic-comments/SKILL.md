@@ -1,56 +1,69 @@
 ---
 name: skeptic-comments
-spec_hash: 0060b35adabb
+spec_hash: 9122ec99d201
 description: >
-  Stage 7 of skeptic: are comments clear, needed, and about why (benefit /
-  design reason) — not restating the code or bare rules without explanation.
-  Use when skeptic runs or the user asks for comment review only. Not for
-  naming, composition, or hard-rules.
+  Reviews the code comments in a diff (stage 7 of skeptic): flags for deletion every comment the
+  name, type, nearby code or a test already shows, keeps reasons, caller contracts, hazards and
+  special values, and suggests given/expected examples over explanation. Use when skeptic runs
+  stage 7, or when the user asks for a comment review or for fewer, better comments. Not for
+  naming, composition or hard rules.
 ---
 
 # Skeptic comments
 
-**Question:** Are comments clear English, actually needed, and about **why** (reason, benefit, why-not) — not a restate of what the next line does, and not a design rule with no explanation?
+Fewer comments, each worth reading. A comment that restates the code costs reading time and goes stale when the code changes, so the default verdict is **delete**; a comment stays only when it says what the code cannot.
 
-## Load (on demand)
+## Workflow
 
-1. `references/comments.md` — **why bar**, module `//!` template, bad/good examples  
-2. `references/google-comments.md` — Google comment ideas (any language) + review list  
-3. `references/design-headers.md` — purpose (+ why) + given/expected, no type line  
+1. **Collect** every comment the diff adds or changes, in code, tests, READMEs and specs. Add the doc of every function or type the diff renames or changes, even when the diff does not touch that doc: flag one that no longer describes the item.
+2. **Deletion test** on each: does it state something the name, the type, the nearby code or a test does not (a reason, a contract a caller acts on, a hazard, a special value)? If not, the verdict is **Delete**. If it holds one reason inside a longer text, the verdict is **Cut** to that reason.
+3. **Check what stays** against the rules below; suggest an **Example** where prose explains a rule that one given/expected example shows.
+4. **Report** in the output format. Do not edit until the user picks what to apply.
 
-## Do
+## Delete or cut
 
-1. Prefer clear names and types; comment only what those still hide.  
-2. **When reviewing comments:**  
-   - Clear English?  
-   - Needed at all?  
-   - Explains **why** / **benefit** / **why not the obvious alternative** — not only **what**, and not a bare rule with no reason?  
-   - Precise: standard technical terms, behavior instead of vague qualities, the operation's verb instead of a person's (“returns rows”, not “answers questions”), threat stated for safety types, claims about other code checked (`comments.md` § Precise wording)? Applies to READMEs, specs, and test comments in the diff too.  
-   - Hard to follow code → simplify the code first (OK to explain *what* for regex or hard algorithms).  
-   - Keep only what the code cannot say (reasoning, scars, rules **with** their reason).  
-3. **Public docs vs body comments:**  
-   - On the type/function (`///`): how to **use** it; **why this shape** when non-obvious.  
-   - Public docs describe what callers see, not internal mechanisms; flag implementation detail in `///` that callers don't need (move it into the body).  
-   - On the **module** (`//!`): follow `comments.md` template — **role → intuition → why → rules → entrypoints → related → flow** (skip empty parts).  
-   - Inside the body (`//`): tricky **how/why** — do not copy the public blurb into the body.  
-   - Public Rust items: the contract the signature does not show goes in rustdoc sections — `# Errors` (each variant a caller acts on, and when), `# Panics` (the condition), `# Safety` (what the caller must guarantee), and a doc-test example when use is not obvious. Clippy checks they exist; this stage checks they are right (`comments.md` § Contract sections on public items).  
-4. Flag module docs that only list policies (“do X, not Y”) with no benefit or rejected alternative when that is a real design choice.  
-5. On types and functions: purpose and contracts when not obvious. On fields: special values the type doesn’t show.  
-   - Settings (config fields, builder methods, public constants): what it controls, what happens at the limit, special values, relations to other limits, default — HikariCP style. Chosen numbers say **why this value**; provenance alone is not a reason. Detail and examples: `comments.md` § Settings and numbers.  
-6. **Do not state the obvious** — no comment that only repeats the next line.  
-7. TODOs: who owns it and enough context (a linked issue carries both: `// TODO(ABC-123): remove after the v2 cutover`); if time-based, a clear end condition.  
-8. Design headers: purpose (+ why if a choice) + given/expected, **no type line**.  
-9. Flag: restating lines, unexplained rules, useless comments, wrong/stale comments, hard-to-read comment text.  
-10. **Renamed or changed items:** for every function or type the diff renames or whose behavior it changes, re-read its doc comment even when the diff does not touch that comment. Flag a doc that no longer describes what the item does.  
+- A doc on a private or crate-internal item (`fn`, `pub(super)`, `pub(crate)`) with no reason, hazard or special value.
+- A comment that repeats the next line, lists arguments or fields, or narrates the body's steps.
+- A pointer to other code that goes stale when that code moves ("as `build_responses` makes them", "the states are in `query_states`").
+- `# Errors` / `# Panics` / `# Examples` on an item not public outside its crate.
+- A rule with no reason, when the rule is a real design choice: ask for the reason or the rejected alternative instead.
+
+## What a kept comment must be
+
+- **About why:** the reason, the benefit, or why not the obvious alternative. Hard-to-follow code → simplify the code first; a short *what* is fine for a regex or a hard algorithm.
+- **Short:** a function doc is at most two lines of prose, plus given/expected examples; a private module's `//!` is at most three lines unless it shows a multi-step flow.
+- **Precise** (`comments.md` § Precise wording): standard technical terms; the actual behavior, never a vague quality ("locked-down"); the operation's verb, never a person's ("returns rows", not "answers questions"); no metaphors ("rows lent", "read on demand") and no conversational phrasing ("whatever its timestamp"): state the exact condition. A safety type states the threat it stops. Claims about other code are checked.
+- **In the right place:**
+  - `///` on a type or function: how to use it, and why this shape when not obvious; what callers see, never internal mechanics (move those into the body).
+  - `//!` on a public module: the `comments.md` template (role → intuition → why → rules → entrypoints → related → flow; skip empty parts).
+  - `//` in the body: the tricky why next to the line; never a copy of the public doc.
+  - Fields: the special values the type does not show.
+- **Contract sections on items public outside the crate:** `# Errors` (each variant a caller acts on, and when), `# Panics` (the condition), `# Safety` (what the caller must guarantee), a doc-test example when use is not obvious. Clippy checks they exist; this stage checks they are right.
+- **Settings and chosen numbers** (`comments.md` § Settings and numbers): what it controls, what happens at the limit, special values, relations to other limits, the default; a chosen number says why this value, never provenance alone.
+- **Design headers:** purpose (with why when the shape is a choice) and given/expected; no type line (`design-headers.md`).
+- **TODOs:** an owner and context (`// TODO(ABC-123): remove after the v2 cutover`); a time-based one has a clear end condition.
+
+## Output format
+
+```text
+## 7. Comments
+
+| # | Where | Comment | Verdict | Why |
+|---|---|---|---|---|
+| 1 | `file.rs` `fn_name` | "<the comment, shortened>" | Delete | Restates the name. |
+| 2 | `file.rs` `Type` | "<…>" | Cut to: "<the one reason>" | The rest narrates the body. |
+| 3 | `file.rs` `fn_name` | "<…>" | Example: given … / expected … | Shorter than the prose. |
+```
+
+List only flagged comments; end with one line on what was kept and why.
+
+## References
+
+- `references/comments.md`: open when writing a replacement comment; it has bad/good pairs for module docs, function docs, body comments, settings and precise wording.
+- `references/design-headers.md`: open when suggesting a given/expected example.
+- `references/google-comments.md`: open for a language other than Rust, or when a finding needs an outside source.
 
 ## Do not
 
-- Naming review as the main job (→ naming)  
-- Composition / how functions are split (→ conventions)  
-- Absolute ban list (→ hard-rules)  
-- Who owns which component (→ architecture)  
-- Demand a novel on every private module  
-
-## Output section title
-
-`## 7. Comments`
+- Review naming (→ naming), how functions are split (→ conventions), absolute bans (→ hard-rules) or component ownership (→ architecture).
+- Ask for long docs on private modules.

@@ -8,6 +8,19 @@ A fact that is *true but unexplained* is still a weak comment. Stating a rule wi
 **Design headers:** `design-headers.md`  
 **Module shape (this file):** § Module docs  
 
+## Contents
+
+- The bar: why should I care / why this way?
+- Precise wording
+- Easy to understand at the use site
+- Module docs (`//!`): template, examples, flow detail
+- Function / type docs (`///`), contract sections on public items
+- Body comments (`//`), scar at the right level
+- Settings and numbers
+- Coherence across modules
+- Bad: states the obvious; dense comments
+- Review checklist and flags
+
 ---
 
 ## The bar: answer “why should I care / why this way?”
@@ -409,12 +422,12 @@ Prefer a short block that changes how you **call or change** the code (caller ob
 ## Review checklist (comments stage)
 
 1. Clear English?  
-2. Needed at all? (or rename / simplify code)  
+2. Needed at all? Deletion test: does it say anything the name, the type, the nearby code or a test does not? If not, delete it (or rename / simplify code)  
 3. **Why / benefit / why-not**, not only **what** or a bare rule?  
 4. Module `//!`: role + intuition + why when the shape is a design choice; entrypoints; flow if multi-step?  
 5. Body does not re-paste the public blurb?  
 6. Unclear code → simplify first?  
-7. Short *what* only for regex/hard math when needed?  
+7. Short *what* only for regex/hard math when needed? Would one given/expected example replace a paragraph of explanation?  
 8. Settings and chosen numbers: what it controls, what happens at the limit, special values, relations, default; why this value (§ Settings and numbers)?  
 9. Precise wording: standard technical terms, actual behavior instead of vague qualities, the operation's verb instead of a person's, threat stated for safety types, subject first, claims about other code checked (§ Precise wording)?  
 10. Public Rust items: `# Errors` lists the variants a caller acts on and when each happens; `# Panics` states the condition; `# Safety` states what the caller must guarantee; examples run as doc tests (§ Contract sections on public items)?  
@@ -422,6 +435,12 @@ Prefer a short block that changes how you **call or change** the code (caller ob
 ### Flag
 
 - Restates the next line  
+- Doc on a private or crate-internal item with no reason, hazard or special value (default: delete)  
+- Doc that lists arguments or fields, or narrates the body's steps  
+- Pointer to other code that goes stale when it moves (“as `build_responses` makes them”)  
+- Metaphor or informal verb where a technical term exists (“lent”, “on demand”, “whatever”)  
+- Function doc over two lines of prose (examples excluded), or a private module's `//!` over three lines without a multi-step flow  
+- `# Errors` / `# Panics` / `# Examples` on an item not public outside its crate  
 - Module/API rule with **no why / benefit / alternative** when the rule is a design choice  
 - Comment only needed because the code is overcomplicated  
 - Body repeats full public blurb  

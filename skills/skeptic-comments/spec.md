@@ -2,7 +2,7 @@
 
 ## Intent
 
-Stage 7 of skeptic: judge comment quality only — needed?, clear English, why/benefit not bare what or unexplained rules, module `//!` shape, public docs vs body comments, design headers. Not naming, composition, or hard bans.
+Stage 7 of skeptic: fewer comments, each worth reading. The default verdict on a comment is deletion; a comment stays only when it states a reason, a caller contract, a hazard or a special value that the code does not show, and what stays is short, precise and in the right place. Not naming, composition, or hard bans.
 
 ## Triggers
 
@@ -39,6 +39,54 @@ The agent SHALL flag restating and unnecessary comments, prefer *why* / benefit 
 - **WHEN** reviewing comments
 - **THEN** the agent asks for a `# Errors` section that lists both variants, when each happens, and whether retrying helps
 
+### Behavior: Fewer comments; examples over explanation
+
+The agent SHALL apply a deletion test to every comment in the diff: keep it only when it states something the item's name, its type, the code next to it or a test does not already show (a reason, a contract a caller acts on, a hazard, a special value). A comment that fails the test SHALL be flagged for deletion, not for rewording. When a comment explains a rule or a contract in prose and one given/expected example would show it, the agent SHALL suggest the example instead.
+
+The default verdict is deletion. The agent SHALL also flag for deletion or cutting:
+- a doc on a private or crate-internal item (`fn`, `pub(super)`, `pub(crate)`) that has no reason, hazard or special value;
+- a doc that lists the item's arguments or fields, or narrates its steps;
+- a pointer to other code that goes stale when that code moves (“as `build_responses` makes them”, “the states are in `query_states`”);
+- a metaphor or informal verb where a technical term exists (“rows lent one at a time”, “read on demand”);
+- a `# Errors`, `# Panics` or `# Examples` section on an item that is not public outside its crate.
+A kept function doc SHALL be at most two lines of prose, plus given/expected examples; a private module's `//!` SHALL be at most three lines unless it shows a multi-step flow; a public module follows the `comments.md` template. When a long comment holds one reason, the agent SHALL suggest cutting it to that reason.
+
+#### Scenario: Doc lists a private function's arguments
+
+- **GIVEN** `/// The file lookup: the metadata service client, the ECU narrowing, the file limiter and the caching settings.` above a private builder that takes those arguments
+- **WHEN** reviewing comments
+- **THEN** the agent flags it for deletion, keeping at most the one condition a caller cannot see (“has a registry only when `s3_client` is given”)
+
+#### Scenario: Stale pointer to other code
+
+- **GIVEN** a module doc ending “the states a query moves through are in `query_states`, and a listing's in `listing_states`”
+- **WHEN** reviewing comments
+- **THEN** the agent flags the pointer for deletion: module names and imports already show it, and the sentence goes stale when a module moves
+
+#### Scenario: Errors section on a crate-internal function
+
+- **GIVEN** a `pub(crate) fn` with a `# Errors` section
+- **WHEN** reviewing comments
+- **THEN** the agent flags the section: contract sections belong on items public outside the crate
+
+#### Scenario: Doc restates a private helper's name
+
+- **GIVEN** `/// Refuses a column whose values cannot be grouped, such as JSON.` above `fn refuse_ungroupable_column`
+- **WHEN** reviewing comments
+- **THEN** the agent flags the doc for deletion: the name and the error text already say it
+
+#### Scenario: Prose where an example is shorter
+
+- **GIVEN** `/// One violation per failure, at its position in the request field, so the client sees every wrong item at once.` above a function that turns `("group_by", [(1, msg)])` into violations
+- **WHEN** reviewing comments
+- **THEN** the agent suggests one line of why plus a given/expected example (`given: "group_by", [(1, "unknown column")]` / `expected: one violation on group_by[1]`)
+
+#### Scenario: Doc narrates what the code does
+
+- **GIVEN** a doc that lists each step of a function's body or repeats the SQL it builds
+- **WHEN** reviewing comments
+- **THEN** the agent flags it for deletion, keeping at most the one reason a reader could not recover from the code
+
 ### Behavior: Precise wording
 
 The agent SHALL flag comments that paraphrase where a standard technical term exists, that use a vague quality instead of naming the behavior, that document a safety type without the threat it stops, or that state behavior of other code without it having been checked, and SHALL suggest wording per `comments.md` § Precise wording.
@@ -54,6 +102,18 @@ The agent SHALL flag comments that paraphrase where a standard technical term ex
 - **GIVEN** a README line “the service answers questions about your orders” or a test comment “the server answers the next query”
 - **WHEN** reviewing comments and docs in the diff
 - **THEN** the agent flags it and suggests the operation's verb (“returns order records matching a filter”, “the server returns rows from the newer file”)
+
+#### Scenario: Metaphor for a technical mechanism
+
+- **GIVEN** `/// Rows lent one at a time, as DuckDB returns them.`
+- **WHEN** reviewing comments
+- **THEN** the agent flags “lent” and either suggests the technical term (“borrowed”, “valid until the next call”) or deletion when the signature already shows the lifetime
+
+#### Scenario: Conversational phrasing
+
+- **GIVEN** a doc “every row counts, whatever its timestamp”
+- **WHEN** reviewing comments
+- **THEN** the agent flags “whatever” and suggests the exact condition (“even when its timestamp is outside the time range”)
 
 #### Scenario: Vague quality
 
@@ -96,6 +156,16 @@ The agent SHALL flag design headers that only restate types or only restate the 
 - **GIVEN** a comment that is only a type signature above a function
 - **WHEN** reviewing comments
 - **THEN** the agent flags it
+
+### Behavior: Verdict report
+
+The agent SHALL report each flagged comment in a table with the columns `#`, `Where`, `Comment`, `Verdict` and `Why`, where the verdict is one of Delete, Cut to (with the kept text) or Example (with the given/expected lines), followed by one line on what was kept. The agent MUST NOT edit comments before the user picks which findings to apply.
+
+#### Scenario: Review of a diff with weak comments
+
+- **GIVEN** a diff that adds a doc restating a private function's name and a long doc holding one reason
+- **WHEN** the user asks for a comment review
+- **THEN** the report lists the first as Delete and the second as Cut to the reason, and no file is changed
 
 ## Constraints
 

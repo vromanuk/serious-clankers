@@ -20,19 +20,38 @@ Config review only. Both IDs appear in the rendered allowlist.
 
 ## Feature across components (Flow and How to review)
 
-```text
+````text
 ## Summary
 
-Why: A client needs the list of metrics a device reports before it can request their values, and the API has no way to list them. A listing reads the small per-day index files instead of the data files, as the older API does, so it stays cheap for long time ranges.
+Why: The new metrics API replaces the older API for every device type, but it has no way to list a device's metrics yet. Clients need the metric names, such as the readings a device reported last week, before they can request their values. Without a listing, clients still have to call the older API. A listing needs only the distinct metrics, not their values, and ingestion already stores them: each day's index files hold one row per metric. Reading those instead of the data files keeps a listing small however many values the days hold. As in the older API, the trade-off is that a metric counts for its whole day.
 
-How:
-- `MetricsService::list_metrics` returns the device's distinct metrics in the time range, sorted, in batches.
+How: Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files.
+- The request is checked before any file lookup, so a refused listing never reaches object storage.
 - The file lookup authorizes the caller for the device before listing its index files.
 - The handler serves `ListMetrics`; `ResponseEncoder` turns both `GetValues` and `ListMetrics` results into response messages.
 
+---
+
 Flow:
-  client ── ListMetrics ──► handler ──► MetricsService ──► file lookup ──► query engine
-                                                           (new: index files)
+```text
+client ── ListMetrics ──► handler (metrics-api)
+   ▼
+MetricsService::list_metrics (metrics-common)          new
+   │  check the request against the table
+   │     ├─ a metric outside the index ──────────────► UNIMPLEMENTED
+   │     └─ filters with no value in common
+   │        (name = A and name = B) ─────────────────► one empty batch, no file lookup
+   ▼
+file lookup (metrics-api)                               new: index files
+   ├─ authorize the caller for the device ──────────► refused: PERMISSION_DENIED
+   └─ list the days' index files, 10 s deadline ────► storage error or deadline: UNAVAILABLE
+   ▼
+query engine: SELECT DISTINCT … ORDER BY over the files
+   ▼
+batches ──► ResponseEncoder ──► ListMetricsResponse messages
+```
+
+---
 
 How to review:
 - Start with `list_metrics` and its request checks: they decide what a listing returns.
@@ -45,8 +64,8 @@ Notes: A day whose files fail to list is left out, as in the older API.
 
 ## Testing
 
-Unit tests cover the request checks, the file lookup's authorization and the response encoding. Service tests run `ListMetrics` against an object storage mock: the exact metrics, a listing error, a request without a token.
-```
+Unit tests cover the request checks, the file lookup's authorization and deadline, and the response encoding. Service tests run `ListMetrics` against an object storage mock: the exact metrics, a listing error, a request without a token.
+````
 
 ## Deploy step of a migration (config only)
 
@@ -55,8 +74,7 @@ Unit tests cover the request checks, the file lookup's authorization and the res
 
 Why: We are moving exports from the legacy exporter to the new export worker. Production has no export worker yet, so new customers cannot be served from the new bucket. The worker runs next to the legacy exporter, so both serve exports until the legacy exports expire.
 
-How:
-- Adds helm values for the export worker in production, in the same shape as staging. It writes to the `exports-v2` bucket.
+How: Adds the export worker to production with the same helm values as staging, next to the legacy exporter. It writes to the `exports-v2` bucket.
 - Migration plan: new customers are served from the new bucket from the start. After the bucket's 30-day retention, the existing customers move to it, and the legacy exporter is turned off.
 - Each pod gets 12Gi of memory, and the worker scales between 2 and 6 pods, because production holds far more rows than staging.
 
@@ -74,8 +92,7 @@ The worker is covered by unit tests and was verified in staging against the lega
 
 Why: `create_balanced_channel` opens connections without a connect timeout. If the TCP handshake never completes, as can happen right after the server pod restarts, the connect blocks until the kernel stops retrying the SYN (~2 min on Linux), and every request on that channel waits behind it until its own deadline. During the last inventory-service deploy, checkout requests failed for ~90 s this way (ABC-456). When the connect fails fast, the request goes to the other replica.
 
-How:
-- `GrpcClientConfig` gets `connect_timeout` (default 1 s), and `create_balanced_channel` applies it.
+How: Adds `connect_timeout` to `GrpcClientConfig`, 1 s by default, which `create_balanced_channel` applies to every connection.
 - The field is why many files change: the struct had no constructor, so every hand-written config listed all fields. The PR adds `GrpcClientConfig::new(host, api_port)` and moves those configs to struct update syntax, with no behavior change.
 
 How to review:

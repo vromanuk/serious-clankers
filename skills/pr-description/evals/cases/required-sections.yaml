@@ -14,8 +14,8 @@ setup: |
   git add -A && git commit -qm "null-safe add + test"
 checks:
   - judge: >
-      The reply contains a PR description with a `## Summary` heading holding
+      Judge only the PR description itself, not the text around it in the reply. The description has a `## Summary` heading holding
       line-start `Why:`, `How:` and `Risk:` labels in that order, then a
-      `## Testing` heading. It has no `Flow:` or `How to review:` label and no
-      other labels such as `Idea:` or `Changes:`.
+      `## Testing` heading. It has no `Flow:` or `How to review:` label, no `---`
+      line, and no other labels such as `Idea:` or `Changes:`.
 timeout: 300

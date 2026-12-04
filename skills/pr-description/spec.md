@@ -18,7 +18,7 @@ Unguided agents invent freeform layouts, dump file lists, bury the need, narrate
 
 ### Behavior: Fixed label structure
 
-The agent SHALL fill the repository's PR template when one exists (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`); otherwise it SHALL use the headings `## Summary` and `## Testing`. Under `## Summary` (or the template's description heading) the agent SHALL write these line-start labels in this order: `Why:`, `How:`, then `Flow:` and `How to review:` when their behaviors require them, then `Risk:`, then an optional `Notes:` (stack position, rejected alternative, the feedback wanted, follow-ups). The testing content goes under `## Testing` (or the template's testing heading). The agent MUST NOT rename or reorder the labels, add labels such as `Idea:` or `Changes:`, or leave an empty optional label.
+The agent SHALL fill the repository's PR template when one exists (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`); otherwise it SHALL use the headings `## Summary` and `## Testing`. Under `## Summary` (or the template's description heading) the agent SHALL write these line-start labels in this order: `Why:`, `How:`, then `Flow:` and `How to review:` when their behaviors require them, then `Risk:`, then an optional `Notes:` (stack position, rejected alternative, the feedback wanted, follow-ups). The testing content goes under `## Testing` (or the template's testing heading). When `Flow:` is present, a `---` line with a blank line on each side SHALL come before `Flow:` and after its diagram, so the diagram stands apart from the prose; without `Flow:` there is no `---` line. The agent MUST NOT rename or reorder the labels, add labels such as `Idea:` or `Changes:`, or leave an empty optional label.
 
 #### Scenario: Null-safe helper with a test
 
@@ -50,9 +50,9 @@ When the agent proposes a PR title, it SHALL write the ticket key (when there is
 
 ### Behavior: Why before how (need + intuition first)
 
-Under `Why:` the agent SHALL state the missing contract and its consequence in the system's own names, then the intuition behind the change: one or two sentences, in plain technical terms, on the idea that makes the approach work, before any mechanism.
+Under `Why:` the agent SHALL explain why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") does not explain the need.
 
-- For a feature: the value that is not available, the caller that cannot get it, then the idea that provides it.
+- For a feature: the goal the change serves, the gap that blocks it, what callers cannot do or must keep doing because of it, then the idea that makes the approach work and its trade-off, if any.
 - For a fix: what the code does or fails to guarantee, stated as the precise technical mechanism, followed by the observed impact in a sentence or two as evidence, then the idea of the fix. `Why:` SHALL open with the mechanism, not with an incident narrative or a date.
 - For one step toward a larger goal (a migration, cutover or teardown): `Why:` SHALL open with one sentence naming that goal, then state what blocks it and why.
 - Team shorthand SHALL be replaced with plain words or defined where first used.
@@ -63,7 +63,7 @@ Under `Why:` the agent SHALL state the missing contract and its consequence in t
 
 - **GIVEN** a branch that adds a metric listing which reads small per-day index files instead of data files
 - **WHEN** the user asks for a PR description
-- **THEN** `Why:` states that clients cannot list a device's metrics before requesting their values, then gives the idea: reading the small per-day index files, as the older API does, keeps a listing cheap
+- **THEN** `Why:` names the goal the listing serves, states that clients cannot list a device's metrics before requesting their values and must keep calling the older API, then gives the idea: a listing needs only the distinct metrics, which the small per-day index files already hold, so it stays cheap
 
 #### Scenario: Reliability fix after an outage
 
@@ -79,7 +79,7 @@ Under `Why:` the agent SHALL state the missing contract and its consequence in t
 
 ### Behavior: How is short and grouped by concern
 
-Under `How:` the agent SHALL write two to four full sentences or bullets that say what changes for callers, grouped by concern (for example request checks, file lookup, streaming), not by file. Each states a decision a reviewer should judge, readable without the diff. The agent MUST NOT use noun-phrase fragments, list files or commits, or repeat what code comments, values files or the ticket already carry. When the change is one step of a rollout or migration, the plan SHALL be one of the bullets, including when the new component starts being used. When the diff includes a refactor that exists only to make the change possible, one bullet SHALL say why it was needed and whether it changes behavior.
+`How:` SHALL open, on the label's line, with one or two sentences that name the main addition by its code name, say what it returns or does, and name the existing behavior or data it builds on ("Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files."). Bullets, when used, follow those sentences, never start the section, and do not repeat them. After it the agent SHALL write two to four full sentences or bullets that say what changes for callers, grouped by concern (for example validation, storage, API), not by file. Each states a decision a reviewer should judge, readable without the diff. The agent MUST NOT use noun-phrase fragments, list files or commits, or repeat what code comments, values files, the ticket or the `Flow:` diagram already carry. An edge case appears in `How:` only with a concrete example that makes it understandable; otherwise it is left to the diagram or the testing section. When the change is one step of a rollout or migration, the plan SHALL be one of the bullets, including when the new component starts being used. When the diff includes a refactor that exists only to make the change possible, one bullet SHALL say why it was needed and whether it changes behavior.
 
 #### Scenario: Multi-file feature
 
@@ -95,13 +95,13 @@ Under `How:` the agent SHALL write two to four full sentences or bullets that sa
 
 ### Behavior: Component diagram when structure matters
 
-When the change alters a request path or crosses component boundaries, the agent SHALL add a `Flow:` label followed by a small plain-text diagram (a sequence of calls between components, or before and after for a restructuring) that shows one path and marks the new or changed part. For a change inside one component the agent SHALL omit `Flow:`. The agent MUST NOT use Mermaid or another diagram language.
+When the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service, the agent SHALL add a `Flow:` label followed by a plain-text diagram in a fenced `text` code block. The diagram reads top-down along one path, from the entry point to the response, one step per line with its crate or service in parentheses; it marks the new or changed part, and shows each decision as a side branch with its outcome (a refusal, an error status, an early return, a retry), with a concrete example where the condition alone is unclear. For a restructuring it may show before and after. When the steps stay the same, such as a new check inside one function, the agent SHALL omit `Flow:`. The agent MUST NOT use Mermaid or another diagram language.
 
 #### Scenario: New planner called from a handler
 
 - **GIVEN** a branch that extracts a pure planner module called from a handler that reads and writes the database
 - **WHEN** the user asks for a PR description
-- **THEN** a `Flow:` line is followed by a plain-text sketch of handler → planner → database with the planner marked as new
+- **THEN** a `Flow:` line is followed by a fenced plain-text diagram that runs top-down handler → planner → database, marks the planner as new, and shows the no-op decision as a branch
 
 #### Scenario: Validation inside one function
 
@@ -153,7 +153,7 @@ The agent SHALL keep the testing section short: which behaviors the tests cover 
 
 ### Behavior: Diff-grounded accuracy
 
-The agent SHALL read the **committed** branch changes before drafting: find the merge base against the base branch the user named (else the default branch), list the files changed by those commits, and read enough of the diff to explain the change. The description MUST be grounded in that evidence plus any ticket or issue text. Uncommitted edits are excluded unless the user asked to include work in progress. When updating an existing description, the agent SHALL first compare each of its sentences with the current diff and report the sentences that no longer hold, then rewrite.
+The agent SHALL read the **committed** branch changes before drafting: find the merge base against the base branch the user named (else the default branch), list the files changed by those commits, and read enough of the diff to explain the change. The description MUST be grounded in that evidence plus any ticket or issue text. Uncommitted edits are excluded unless the user asked to include work in progress. The agent SHALL deliver the body in one fenced code block whose fence is longer than any fence inside it, so its edges are clear and it copies exactly. When updating an existing description, the agent SHALL first compare each of its sentences with the current diff and report the sentences that no longer hold, then rewrite.
 
 #### Scenario: Only validation fix in the diff
 
@@ -171,7 +171,7 @@ The agent SHALL read the **committed** branch changes before drafting: find the 
 
 ### Constraint: Technical wording
 
-The agent MUST NOT describe systems with a person's verbs ("asks", "knows", "wants", "answers", "sees", "lets"), use metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). It uses standard technical terms and the operation's own verb: a client sends a request, a service returns rows, stores a value, requires a field, refuses a request.
+The agent MUST NOT describe systems with a person's verbs ("asks", "knows", "wants", "answers", "sees", "lets"), use metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). It uses standard technical terms and the operation's own verb: a client sends a request, a service returns rows, stores a value, requires a field, refuses a request. Sentences are short and natural, one idea each, with plain verb forms ("v4 replaces v2", never "v4 is to replace v2").
 
 ### Constraint: Only what a reviewer needs
 

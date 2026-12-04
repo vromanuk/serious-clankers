@@ -7,7 +7,7 @@ description: >
   description, fill a PR body, summarize a branch for a PR, or refresh a description after new
   commits, even when they only say "PR body" or "write up this branch". Not for code review
   alone or commit messages.
-spec_hash: f5bd9cde66aa
+spec_hash: 63415663b2d2
 ---
 
 # PR description
@@ -20,21 +20,29 @@ Write a PR a reviewer can act on: why it exists and the idea behind it, what cha
 2. **Updating an existing description:** first compare each of its sentences with the current diff and tell the user which ones no longer hold. Then rewrite.
 3. **Read the ticket** when a key is in the branch, title or user text and a ticket tool is available. Use it for the need; do not paste it.
 4. **Draft** with the rules below.
-5. **Check the draft** before delivering, and fix what fails: every claim traces to the diff, the ticket or the user; the labels follow the shape below; `Risk:` is answered; no sentence uses a person's verb for a system; a reviewer would miss each sentence if it were cut.
-6. **Deliver** the body. To open or update the PR, write the body to a file and pass the file (`gh pr create --body-file`, `gh pr edit --body-file`), so the shell does not change backticks or line breaks.
+5. **Check the draft** before delivering, and fix what fails: every claim traces to the diff, the ticket or the user; `Why:` ends with the idea behind the change, for a fix as much as for a feature; the labels follow the shape below; `Risk:` is answered; no sentence uses a person's verb for a system; a reviewer would miss each sentence if it were cut.
+6. **Deliver** the title and the body, each in its own fenced block; give the body's fence four backticks, since `Flow:` has its own fence. The block marks where the description starts and ends, and copies exactly. To open or update the PR, write the body to a file and pass the file (`gh pr create --body-file`, `gh pr edit --body-file`), so the shell does not change backticks or line breaks.
 
 ## Shape
 
 Fill the repo's PR template if it has one (`.github/PULL_REQUEST_TEMPLATE.md` or `.github/pull_request_template.md`): the labels go under its description heading, testing under its testing heading. Otherwise:
 
-```text
+````text
 ## Summary
 
-Why: <the missing contract and its consequence, then the intuition behind the change>
+Why: <why the change is needed, then the intuition behind it>
 
-How: <2–4 sentences or bullets: what changes, by concern>
+How: <Adds X, which does Y; like Z, it builds on W>
+- <2–4 sentences or bullets: the decisions inside it, by concern>
 
-Flow: <only when a request path or component boundary changes>
+---
+
+Flow:
+```text
+<top-down diagram: entry point → steps → response, decisions as side branches>
+```
+
+---
 
 How to review: <only for larger diffs>
 
@@ -45,9 +53,9 @@ Notes: <optional: stack position, rejected alternative, feedback wanted, follow-
 ## Testing
 
 <behaviors covered, where verified, what was not tested>
-```
+````
 
-Keep the labels and their order, with no other labels (`Idea:`, `Changes:`) and no empty optional label: reviewers and review tools find each answer in the same place in every PR.
+Keep the labels and their order, with no other labels (`Idea:`, `Changes:`) and no empty optional label: reviewers and review tools find each answer in the same place in every PR. The `---` lines set the diagram apart from the prose; they appear only with `Flow:`. Keep a blank line above each `---`: directly under a text line, Markdown turns that line into a heading.
 
 ## Title
 
@@ -62,9 +70,9 @@ A component is a part that is built, deployed or released on its own; a folder t
 
 ## Why
 
-The missing contract and what it causes, in the system's own names; then one or two sentences of intuition: the idea that makes the approach work, before any mechanism.
+Why the change is needed and the intuition behind it, in the system's own names, before any mechanism. A bare statement of the gap ("the RPC returns UNIMPLEMENTED") is not a reason: say what it blocks.
 
-- **Feature:** the value that is not available, the caller that cannot get it, then the idea that provides it ("reads the small per-day index files, as the older API does, so a listing stays cheap").
+- **Feature:** the goal the change serves, the gap that blocks it, what callers cannot do or must keep doing because of it, then the idea that makes the approach work and its trade-off ("a listing needs only the distinct metrics, which the small per-day index files already hold, so it stays cheap; a metric counts for its whole day").
 - **Fix:** open with what the code does or fails to guarantee, as the precise mechanism ("the TCP connect blocks until the kernel stops retrying the SYN, ~2 min on Linux"), then the observed impact in a sentence as evidence, then the idea of the fix. Never open with an incident date.
 - **Step toward a larger goal** (migration, cutover, teardown): open with one sentence naming the goal, then what blocks it and why.
 - Replace team shorthand with plain words, or define it on first use.
@@ -72,15 +80,36 @@ The missing contract and what it causes, in the system's own names; then one or 
 
 ## How
 
-Two to four full sentences or bullets on what changes for callers, grouped by concern (validation, storage, API), not by file. Each states a decision a reviewer should judge, readable without the diff.
+Open on the label's line with one or two sentences that name the main addition by its code name, say what it returns or does, and name the existing behavior or data it builds on: "Adds `MetricsService::list_metrics`, which returns the device's distinct metrics, sorted, in batches. Like the older API, it reads the per-day index files instead of the data files." Concrete names beat an abstract summary of the design. Never start with a bullet, and do not repeat the opening in the bullets. Then two to four full sentences or bullets on what changes for callers, grouped by concern (validation, storage, API), not by file. Each states a decision a reviewer should judge, readable without the diff.
 
-- No noun-phrase fragments, file or commit lists, or details that code comments, values files or the ticket already carry. A value belongs in `How:` only with the reason for it.
+- No noun-phrase fragments, file or commit lists, or details that code comments, values files, the ticket or the `Flow:` diagram already carry. A value belongs in `How:` only with the reason for it.
+- An edge case belongs in `How:` only with a concrete example; "filters no row can match return one empty batch" means nothing without one. Otherwise leave it to the diagram or Testing.
 - One step of a rollout or migration: make the plan a bullet, including when the new component starts being used.
 - A refactor that only enables the change: one bullet on why it was needed and whether it changes behavior.
 
 ## Flow
 
-Add `Flow:` only when the change alters a request path or crosses component boundaries. Draw one path in plain text (a sequence of calls between components, or before and after for a restructuring) and mark the new part. Use plain text, never Mermaid or another diagram language: plain text reads the same in the web view, email notifications and the terminal. Omit it for a change inside one component, where the diagram would show one box.
+Add `Flow:` when the change adds, removes or reorders a step on a request's path (a module, service or call to an outside system), even inside one service. Omit it when the steps stay the same, such as a new check inside one function. Put the diagram in a fenced `text` block, so its alignment survives rendering. Draw it top-down along one path, from the entry point to the response:
+
+- One step per line, with its crate or service in parentheses, and the new or changed part marked.
+- Each decision as a side branch with its outcome: a refusal and its status, an early return, a retry. Give a concrete example where the condition alone is unclear.
+- For a restructuring, before and after.
+
+```text
+client ── ListMetrics ──► handler (metrics-api)
+   ▼
+MetricsService::list_metrics (metrics-common)          new
+   │  check the request against the table
+   │     └─ filters with no value in common
+   │        (name = A and name = B) ──► one empty batch, no file lookup
+   ▼
+file lookup (metrics-api): authorize the device, then list its index files
+   │     └─ storage error or 10 s deadline ──► UNAVAILABLE
+   ▼
+query engine: distinct metrics over the files ──► response messages
+```
+
+Use plain text, never Mermaid or another diagram language: plain text reads the same in the web view, email notifications and the terminal.
 
 ## How to review
 
@@ -100,7 +129,7 @@ Which behaviors the tests cover (named by behavior, not "added tests"), where it
 
 ## Wording
 
-Technical, plain words. Describe systems with the operation's verb, never a person's: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never "asks", "knows", "wants", "answers", "sees", "lets". No metaphors, coined labels or vague qualities ("robust", "seamless", "properly").
+Technical, plain words. Describe systems with the operation's verb, never a person's: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never "asks", "knows", "wants", "answers", "sees", "lets". No metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). Write short, natural sentences, one idea each, with plain verb forms: "v4 replaces v2", never "v4 is to replace v2". Split a sentence that carries two ideas.
 
 ## Never
 

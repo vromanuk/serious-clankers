@@ -89,7 +89,7 @@ A kept function doc SHALL be at most two lines of prose, plus given/expected exa
 
 ### Behavior: Precise wording
 
-The agent SHALL flag comments that paraphrase where a standard technical term exists or where the code already has a word for the idea, that use a vague quality instead of naming the behavior, that document a safety type without the threat it stops, or that state behavior of other code without it having been checked, and SHALL suggest wording per `comments.md` § Precise wording.
+The agent SHALL flag comments that paraphrase where a standard technical term exists or where the code already has a word for the idea, that use a vague quality instead of naming the behavior, that use “may” (ambiguous between permission and possibility) instead of “can”, a noun phrase, or the exact condition, that document a safety type without the threat it stops, or that state behavior of other code without it having been checked, and SHALL suggest wording per `comments.md` § Precise wording.
 
 #### Scenario: Paraphrase instead of the term
 
@@ -121,9 +121,15 @@ The agent SHALL flag comments that paraphrase where a standard technical term ex
 - **WHEN** reviewing comments
 - **THEN** the agent flags “locked-down” and asks which settings make it so and what they refuse
 
+#### Scenario: Ambiguous “may”
+
+- **GIVEN** a doc “the caller may retry with the same key” or “a header name may be at most 64 KiB”
+- **WHEN** reviewing comments
+- **THEN** the agent flags “may” and suggests “can” for allowance, a noun phrase for a limit, or the exact condition
+
 ### Behavior: Familiar words, why, and statements that stay true
 
-The agent SHALL flag a comment that names an existing idea with a new phrase instead of the words the code, the API or nearby docs already use; a field or API doc that restates what the item is instead of why a caller needs it; inverted or unnatural word order; a rule repeated on several items instead of stated once where it applies; and a statement that does not hold on the wire, depends on how the code is built today, or reports a temporary status. Limits SHALL be phrased so they stay true when the implementation improves.
+The agent SHALL flag a comment that names an existing idea with a new phrase instead of the words the code, the API or nearby docs already use; a field or API doc that restates what the item is instead of why a caller needs it; inverted or unnatural word order; the passive voice where the item can be the subject of an active verb; a rule repeated on several items instead of stated once where it applies; and a statement that does not hold on the wire, depends on how the code is built today, or reports a temporary status. Limits SHALL be phrased so they stay true when the implementation improves.
 
 #### Scenario: New phrase for an existing idea
 
@@ -143,6 +149,12 @@ The agent SHALL flag a comment that names an existing idea with a new phrase ins
 - **WHEN** reviewing comments
 - **THEN** the agent suggests natural order (“The requested table.”)
 
+#### Scenario: Passive voice
+
+- **GIVEN** `/// A name the table does not have is left out.` above a function that filters column names
+- **WHEN** reviewing comments
+- **THEN** the agent suggests the active voice with the function as the subject (“Skips names the table does not have.”)
+
 #### Scenario: Rule repeated across messages
 
 - **GIVEN** “not accepted in filters, group_by or select” on a response field, while the request's filter, group_by and select fields already state their accepted columns
@@ -153,11 +165,23 @@ The agent SHALL flag a comment that names an existing idea with a new phrase ins
 
 - **GIVEN** an API doc claiming a map field is ordered, a field “always set”, “a column the table cannot list by is UNIMPLEMENTED” (true only for the columns stored today), or “returns UNIMPLEMENTED for now”
 - **WHEN** reviewing comments
-- **THEN** the agent flags each for deletion, or for rewording as a limit that stays true (“the response may include combinations from outside the range”)
+- **THEN** the agent flags each for deletion, or for rewording as a limit that stays true (“the response can include combinations from outside the range”)
 
 ### Behavior: Settings and numbers explained
 
-The agent SHALL check docs on settings (config fields, builder methods, public constants) for what the setting controls, what happens at the limit, special values, relations to other limits, and the default, and SHALL flag setting docs that tell the incident behind the setting instead of its general behavior. The agent SHALL flag chosen numbers (defaults, constants, literals) whose value has no stated reason or only a provenance note.
+The agent SHALL check docs on settings (config fields, builder methods) for what the setting controls, what happens at the limit, special values, relations to other limits, and the default, and SHALL flag setting docs that tell the incident behind the setting instead of its general behavior. On a public constant (`pub const`), the doc SHALL open with a noun phrase as in the Rust standard library and Tokio (“The maximum number of …”, “The maximum length of …”), include the unit when the type and name omit it, and state what happens past the limit when callers can hit it. On a private or crate-internal constant (`const`, `pub(crate) const`), the agent SHALL apply the deletion test: skip restating the name or the nearby refusal check, and keep only the reason for the value, a non-obvious scope, or coupling to sibling constants. The agent SHALL flag chosen numbers (defaults, constants, literals) whose value has no stated reason or only a provenance note.
+
+#### Scenario: Public limit constant phrased with “may” and no consequence
+
+- **GIVEN** `/// Permits a semaphore may hold.` above `pub const MAX_PERMITS: usize = usize::MAX >> 3;`
+- **WHEN** reviewing comments
+- **THEN** the agent flags “may” and suggests a noun phrase (“The maximum number of permits a semaphore can hold.”) plus what happens when exceeded (as in `tokio::sync::Semaphore::MAX_PERMITS`)
+
+#### Scenario: Internal limit constant restates the name without a reason
+
+- **GIVEN** `/// The longest header name a parser may hold.` above `const MAX_HEADER_NAME_LEN: usize = (1 << 16) - 1;`
+- **WHEN** reviewing comments
+- **THEN** the agent flags “may” and the missing reason, and suggests explaining why this value is chosen (e.g. fits offsets in `u16`) without restating the nearby refusal check
 
 #### Scenario: Timeout doc tells the incident
 
@@ -165,11 +189,11 @@ The agent SHALL check docs on settings (config fields, builder methods, public c
 - **WHEN** reviewing comments
 - **THEN** the agent flags it and suggests: what the timeout limits, what fails at the limit, and a link to the default
 
-#### Scenario: Default copied from elsewhere
+#### Scenario: Constant copied from another implementation
 
-- **GIVEN** `default_keep_alive_timeout() -> 10 s` documented only as "copied from the previous service's configuration"
+- **GIVEN** `// The current constant values were picked from another implementation.` above `const DISPLACEMENT_THRESHOLD: usize = 128;`
 - **WHEN** reviewing comments
-- **THEN** the agent flags that the value has no reason and asks what the 10 s is chosen against
+- **THEN** the agent flags that provenance alone is not a reason and asks what the value is derived from or what breaks if it changes
 
 ### Behavior: Docs of renamed or changed items
 

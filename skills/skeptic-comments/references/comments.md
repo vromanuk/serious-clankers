@@ -60,6 +60,8 @@ A comment that is about the right thing can still fail by being vague. Write it 
 - **Replace vague qualities with the actual behavior.** “Locked-down”, “hardened”, “safe”, “proper” hide what happens; name the setting and its effect (“file reads are allowed only under `/data`; outbound network access is off”).
 - **Describe systems with the operation's own verb, not a person's.** A service does not “answer questions”, “ask”, “know”, “want”, “help”, or “let you”; it returns rows, sends a request, stores a value, requires a field, accepts a statement. This holds in READMEs, specs, and test comments too (“the server returns rows from the newer file”, not “answers the next query”; “a fake that never returns”, not “never answers”).
 - **A safety type states the threat it stops.** Say what input it guards against, what goes wrong without it (with a concrete example), and why there is one type for it, not just what it does (“quotes a value”).
+- **Avoid “may”.** “May” blurs permission (“allowed to”) and possibility (“might happen”). Use “can” for capability or allowance, a noun phrase for a limit (“The maximum number of …”), or state the exact condition (“When the buffer fills, …”).
+- **Use the active voice, with the item as the subject.** “Skips names the table does not have”, not “A name the table does not have is left out”. The passive hides who acts and reads longer.
 - **Lead with the subject, then the reason.** Open a doc with what the item is or does (“The connection pool shared by all requests…”), not with the code (“In a `Mutex` only because…”).
 - **Check claims about other code before writing them.** Behavior of a library, runtime, or service (does a panic abort? does the API retry?) gets verified in its source or docs; a wrong claim misleads more than no comment.
 
@@ -161,7 +163,7 @@ True, but a new reader does not know:
 ```rust
 //! Read path for analytics datasets: clients query **views**, not object-store keys.
 //!
-//! **Idea:** each dataset exposes a stable query shape (a view). Writers may use
+//! **Idea:** each dataset exposes a stable query shape (a view). Writers can use
 //! different on-disk layouts; the view is the contract clients depend on.
 //!
 //! **Why views (not raw keys):** keys and file layout change when we re-shard or change
@@ -173,7 +175,7 @@ True, but a new reader does not know:
 //! writer’s quirks and breaks when any dataset adds a field. Separate views isolate change.
 //!
 //! **Rules:** query only through the dataset’s view API; do not construct object keys in
-//! callers. Schemas may differ by writer — do not assume one row type across datasets.
+//! callers. Schemas can differ by writer — do not assume one row type across datasets.
 //!
 //! Entrypoints: `open_view`, `query_range`.
 //! Cold-read benchmarks are `bench`; dataset statistics are `profile`.
@@ -188,7 +190,7 @@ True, but a new reader does not know:
 //! pagination, and connection pools — those dominate latency and hide engine cost.
 //! This module isolates DuckDB-cache-cold timing so benches measure the engine, not the fleet.
 //!
-//! **Caveat:** local "cold" is DuckDB-cache-cold only; OS page cache may still be warm
+//! **Caveat:** local "cold" is DuckDB-cache-cold only; OS page cache can still be warm
 //! (do not treat local numbers as remote-cold).
 //!
 //! Entrypoints: `measure_profile`, `write_stats_json`.
@@ -269,7 +271,7 @@ place every time (Apollo's *Rust Best Practices*, chapter 8; [Rust API Guideline
 /// # Errors
 ///
 /// - [`SnapshotError::Timeout`] when no response arrives within the client's request timeout;
-///   nothing was stored, and the caller may retry with the same key.
+///   nothing was stored, and the caller can retry with the same key.
 /// - [`SnapshotError::Rejected`] when the bucket refuses the write (permissions, quota); retrying does not help.
 pub async fn write_snapshot(&self, partition: Partition, key: &SnapshotKey) -> Result<(), SnapshotError> { … }
 ```
@@ -329,7 +331,7 @@ pub(crate) frac_unchanged_spread: f64,
 
 A number in code or config is a decision. The reader needs to know what it limits and why it has this value. The model is HikariCP's pool settings ([README](https://github.com/brettwooldridge/HikariCP#gear-configuration-knobs-baby), e.g. `connectionTimeout`, `maxLifetime`): each says what the setting controls, what happens at the limit, what special values mean, how it relates to other limits, and the default.
 
-### Setting docs (config field, builder method, public constant)
+### Setting docs (config field, builder method)
 
 In this order, skipping what does not apply:
 
@@ -342,10 +344,6 @@ In this order, skipping what does not apply:
 Units belong in the type (`Duration`) or the name (`_ms`); that is the naming stage (`HR-api-bare-quantity`). The doc repeats the unit only when neither carries it.
 
 Describe the setting, not the incident that led to it. Replica layouts, deploy order, and outage timelines go in the PR or ticket; the doc states the general behavior the incident exposed, in precise terms ("the TCP handshake does not complete", not "gets no reply").
-
-### Chosen values (defaults, constants, literals)
-
-Next to the value, say why this number: what it is derived from (a measurement, an upstream limit, a protocol constant, a ratio to another setting) and what goes wrong if it is much lower or higher. Provenance alone ("copied from the old config", "recommended") is not a reason; keep it only next to one. The reason lives once, at the default; the field doc links there instead of repeating it.
 
 Bad: incident story, vague mechanism, deployment detail in a shared setting:
 
@@ -372,15 +370,91 @@ pub connect_timeout: Duration,
 pub fn default_connect_timeout() -> Duration { Duration::from_secs(1) }
 ```
 
-Bad: provenance only, so nobody can tell whether 10 s is still right:
+### Constants (limits, defaults, sentinels)
+
+Public and internal constants serve different readers:
+
+- **Public constants (`pub const`):** lead with a noun phrase as in the Rust standard library and Tokio (“The maximum number of …”, “The maximum length of …”), include the unit when the type and name omit it, and state what happens past the limit when callers can hit it (external callers cannot see the internal check). Avoid “may”.
+- **Private and crate-internal constants (`const`, `pub(crate) const`):** the deletion test still applies. Skip restating the name or the nearby refusal check; document **why this value**, any **non-obvious scope**, or **coupling to sibling constants**.
+
+Public constants (`tokio`, `std`):
 
 ```rust
-/// Suggested gRPC default keep_alive_timeout value when using nginx
-/// Copied from the previous service's gRPC configuration: https://…
-pub fn default_keep_alive_timeout() -> Duration { Duration::from_secs(10) }
+// tokio::sync::Semaphore::MAX_PERMITS (public: noun phrase + value + consequence for callers)
+/// The maximum number of permits which a semaphore can hold. It is `usize::MAX >> 3`.
+///
+/// Exceeding this limit typically results in a panic.
+pub const MAX_PERMITS: usize = super::batch_semaphore::Semaphore::MAX_PERMITS;
+
+// std::char::MAX_LEN_UTF8 (public: one-line noun phrase with unit)
+/// The maximum number of bytes required to [encode](char::encode_utf8) a `char` to UTF-8 encoding.
+pub const MAX_LEN_UTF8: usize = 4;
 ```
 
-Better: state what the 10 s is measured against and what breaks if it changes; keep the link to the previous configuration as provenance next to that reason.
+Internal constants (`tokio`, `http`, `rustls`, `hyper`):
+
+```rust
+// tokio::sync::batch_semaphore::Semaphore::MAX_PERMITS (internal counterpart: why this bit budget)
+/// The maximum number of permits which a semaphore can hold.
+///
+/// Note that this reserves three bits of flags in the permit counter, but
+/// we only actually use one of them. However, the previous semaphore
+/// implementation used three bits, so we will continue to reserve them to
+/// avoid a breaking change if additional flags need to be added in the
+/// future.
+pub(crate) const MAX_PERMITS: usize = usize::MAX >> 3;
+
+// http::header::MAX_HEADER_NAME_LEN (representation reason: fits offsets in u16)
+/// Maximum length of a header name
+///
+/// Generally, 64kb for a header name is WAY too much than would ever be needed
+/// in practice. Restricting it to this size enables using `u16` values to
+/// represent offsets when dealing with header names.
+const MAX_HEADER_NAME_LEN: usize = (1 << 16) - 1;
+
+// rustls::msgs::deframer::handshake::MAX_HANDSHAKE_SIZE (straight to why, no name restatement)
+/// TLS allows for handshake messages of up to 16MB. We
+/// restrict that to 64KB to limit potential for denial-of-
+/// service.
+const MAX_HANDSHAKE_SIZE: usize = 0xffff;
+
+// hyper::proto::h1::decode::CHUNKED_EXTENSIONS_LIMIT (non-obvious scope)
+/// Maximum amount of bytes allowed in chunked extensions.
+///
+/// This limit is currently applied for the entire body, not per chunk.
+const CHUNKED_EXTENSIONS_LIMIT: u64 = 1024 * 16;
+
+// tokio::runtime::time::entry::MAX_SAFE_MILLIS_DURATION (coupling to sibling sentinels)
+/// The largest safe integer to use for ticks.
+///
+/// This value should be updated if any other signal values are added above.
+pub(super) const MAX_SAFE_MILLIS_DURATION: u64 = STATE_MIN_VALUE - 1;
+```
+
+### Chosen values (defaults, tuning constants, literals)
+
+Next to the value, say why this number: what it is derived from (a measurement, an upstream limit, a protocol constant, a ratio to another setting) and what goes wrong if it is much lower or higher. Provenance alone (“picked from another implementation”, “copied from the old config”, “recommended”) is not a reason; keep it only beside one. The reason lives once, at the default; the field doc links there instead of repeating it.
+
+Bad: provenance only, so nobody can tell whether 128 or 512 is still right (from `http::header::map`):
+
+```rust
+// The current constant values were picked from another implementation. It could
+// be that there are different values better suited to the header map case.
+const DISPLACEMENT_THRESHOLD: usize = 128;
+const FORWARD_SHIFT_THRESHOLD: usize = 512;
+```
+
+Good: derived from memory overhead or a protocol spec (from `h2::proto`):
+
+```rust
+// Approximately the memory occupied by one buffered DATA event. Payloads
+// smaller than this consume more internal bookkeeping than useful data.
+pub const DEFAULT_DATA_FRAME_OVERHEAD_THRESHOLD: usize = 256;
+
+// RFC 9113#5.4.2 suggests ~1 RTT. We don't track that closely, but use a
+// reasonable guess of the average here.
+pub const DEFAULT_RESET_STREAM_SECS: u64 = 5;
+```
 
 ---
 
@@ -428,8 +502,8 @@ Prefer a short block that changes how you **call or change** the code (caller ob
 5. Body does not re-paste the public blurb?  
 6. Unclear code → simplify first?  
 7. Short *what* only for regex/hard math when needed? Would one given/expected example replace a paragraph of explanation?  
-8. Settings and chosen numbers: what it controls, what happens at the limit, special values, relations, default; why this value (§ Settings and numbers)?  
-9. Precise wording: standard technical terms, actual behavior instead of vague qualities, the operation's verb instead of a person's, threat stated for safety types, subject first, claims about other code checked (§ Precise wording)?  
+8. Settings, constants, and chosen numbers: settings state controls / at the limit / special values / relations / default; public constants open with a noun phrase and state consequences past the limit; internal constants state why this value / non-obvious scope / sibling coupling; chosen numbers state why (§ Settings and numbers)?  
+9. Precise wording: standard technical terms, actual behavior instead of vague qualities, the operation's verb instead of a person's, threat stated for safety types, no “may”, active voice, subject first, claims about other code checked (§ Precise wording)?  
 10. Public Rust items: `# Errors` lists the variants a caller acts on and when each happens; `# Panics` states the condition; `# Safety` states what the caller must guarantee; examples run as doc tests (§ Contract sections on public items)?  
 
 ### Flag
@@ -449,6 +523,10 @@ Prefer a short block that changes how you **call or change** the code (caller ob
 - Hard-to-read comment text  
 - Setting doc that tells the incident instead of the behavior, or leaves out what happens at the limit  
 - Chosen number with no reason, or provenance only  
+- Public constant doc missing a noun phrase (“The maximum number of …”) or missing what happens past the limit when callers can hit it  
+- Internal constant doc that restates the name or nearby refusal check without giving the reason, scope, or sibling coupling  
+- “May” in comments or docs (use “can”, a noun phrase, or the exact condition)  
+- Passive voice where the item can be the subject (“is left out” → “Skips”)  
 - Public fallible function with no `# Errors`, or one that lists errors the function cannot return; public function that can panic with no `# Panics`; public `unsafe fn` with no `# Safety`  
 - Paraphrase where a standard term exists; vague quality (“locked-down”, “safe”) instead of the behavior; a person's verb for a system (“answers questions”, “lets you”); safety type with no threat; claim about another library that was not checked  
 

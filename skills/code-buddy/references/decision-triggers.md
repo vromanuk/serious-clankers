@@ -71,7 +71,7 @@ Pick A, B, or tell me what to change.
 
 ## Cadence rules
 
-- **Pass 1 (Scenarios & Assumptions):** You may add a cohesive group of proposed failure scenarios (e.g., 3–6
+- **Pass 1 (Scenarios & Assumptions):** Add a cohesive group of proposed failure scenarios (e.g., 3–6
   cards for one action) to Section 3 in one turn so the user sees the full picture and can reply in one message
   (*"agree 1–3, retry on 4, drop 5"*).
 - **Architecture, Public API & Pass 2 Decisions:** Present **one open decision at a time** unless two choices are

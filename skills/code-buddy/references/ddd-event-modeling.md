@@ -95,7 +95,7 @@ can diverge:
 | **A `RULE` (`Whenever X → Y`)** | `X` arrives twice, late, out of order, or never; `Y` fails after `X` was already recorded |
 | **An input / command** | Empty, oversized, malformed, unauthorized, or violates a business constraint (e.g., pickup after closing) |
 | **Shared state** | Two concurrent calls mutate the same key; a reader sees a half-finished update |
-| **Time** | Deadline expires, clock jumps, window closes while work is in flight |
+| **Time** | Deadline expires, clock jumps, window closes while an operation is running |
 
 Render each derived failure as a **collapsible scenario card** (`data-scenario-tags="failure proposed"`) containing:
 
@@ -133,5 +133,5 @@ one-shot transform), keep Section 3 compact:
 - Replace the horizontal EventStorming lane with a short 3-step input → rule → output flow.
 - Replace failure timeline cards with an **Input / Expected / Why this case** table (marking rows `Proposed`
   until agreed).
-- State in one sentence why Light mode was used. Switch to full event modeling as soon as behavior depends on
+- State in one sentence why Light mode fits. Switch to full event modeling as soon as behavior depends on
   prior state or remote calls.

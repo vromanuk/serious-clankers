@@ -5,7 +5,7 @@ description: >
   pair on design and code, or understand a system deeply while designing and building it. Skip for one-line
   fixes, renames, formatting, pure concept explanations (use explain-topic), or reviewing existing code alone
   (use skeptic).
-spec_hash: ad93d9f028a6
+spec_hash: ed70fc6a8a7f
 ---
 
 # Code buddy
@@ -43,8 +43,8 @@ PASS 2 (Implementation Details & Live Build)
 ## Load on demand
 
 1. `references/first-principles-and-prose.md`: first-thinking checklist (Need → Constraints → Forced vs Chosen →
-   Consequence chain → Assumption that could be false), deriving designs from naive → real, and literal technical
-   prose rules + exemplar.
+   Consequence chain → Assumption that could be false), deriving designs from naive → real, and technical prose
+   rules (standard technical terms, active voice, operation verbs, no "may") + exemplars.
 2. `references/ddd-event-modeling.md`: EventStorming color+tag legend, *"always? immediately?"* rule probes,
    6-source failure derivation table, domain coupling check, and Light Mode for stateless/pure tasks.
 3. `references/decision-triggers.md`: full stop-trigger list, Open/Settled Decision Card contract (`Worse when`,
@@ -80,8 +80,12 @@ Load `references/first-principles-and-prose.md` and `references/html-visual-kit.
 
 - **Mission & Scope:** Plain-word real need, who uses it, in scope, out of scope. Separate **Verified from code**
   from **`Assumed`** (visibly badged).
-- **Existing System C4 Map & Current Sequence:** Existing components, data ownership, external systems (`Existing`,
-  `Modified`, `New`, `External`), and today's sequence with concrete sample payloads on every arrow.
+- **Existing System C4 Diagram & Current Sequence (`html-visual-kit.md` § 2–3):** Inline SVG C4 Container/Component
+  diagram following `c4model.com` (callers → dashed container/system boundary with internal components → external
+  systems; each box shows name, `[Type · Tech]`, responsibility, and state; unidirectional arrows directly between
+  boxes with intent and inter-container protocol), paired with an inline SVG UML sequence diagram (vertical
+  lifelines, directional calls/returns, self-call loops, concrete sample payloads — or a 4-column flow table for
+  linear pipelines).
 - **Physical & Runtime Constraints:** Verified limits from the codebase/runtime that constrain the design (memory
   caps, threading/async executors, durability invariants, external rate limits or timeouts).
 
@@ -109,8 +113,9 @@ Load the mapped `skeptic-*` stages for Public API (`references/writing-with-skep
 
 - **Why this shape (Naive → Real, Forced vs Chosen):** Derive the target boundary from the naive approach (what
   breaks, what that forces) and separate **Forced by constraints** from **Chosen (open to trade-offs)**.
-- **Target C4 Component Map & Rich Sequences:** Updated boundaries, data ownership, call directions, and target
-  happy + key failure-recovery sequences with sample payloads.
+- **Target C4 Diagram & Sequences (`html-visual-kit.md` § 2–3):** Updated C4 container/component inline SVG
+  showing new boundaries, ownership, and unidirectional protocol-labeled arrows, plus target happy + key
+  failure-recovery UML sequence SVGs with sample payloads.
 - **Public Contract:** Black-box In / Out / Caller-Visible Failures table (`html-visual-kit.md` § 5) followed by
   language signatures (zero function bodies) derived strictly from agreed scenarios.
 - Surface any caller-visible API fork in **Section 5** as an expanded Open Decision card (`decision-triggers.md`).
@@ -180,6 +185,12 @@ Keep every terminal reply to **5–10 short lines**. Every turn prints only:
 Lead with concrete proposals from the code and ask directly about real forks (e.g., *"I assumed `CapturePayment`
 runs immediately on `OrderPlaced` (`#scenarios`). Confirm immediate capture, or wait until the shop accepts?"*).
 Avoid vague teacher-quiz prompts (*"Do you see anything missing?"*, *"Can you spot the edge case?"*).
+
+## Technical prose (HTML workbench & terminal)
+
+- **Standard technical terms:** write *untrusted input, bound parameters, compile-time SQL literal, authentication, authorization*; drop folk paraphrases (*"outside data"*, *"developer-written text"*). Explain by role first only for crate- or library-specific APIs (`librdkafka`'s `opaque`).
+- **Active voice & operation verbs:** make the component, type, or function the subject (*"The query builder binds untrusted input"*); drop motion metaphors (*travels, hands back, in flight*) and person verbs (*asks, knows, lets*).
+- **No "may", vague qualities, or "for now":** use *"can"* for allowance or a noun phrase for limits; name concrete restrictions instead of *"locked down"* or *"safe"*. Full rules and exemplars: `references/first-principles-and-prose.md`.
 
 ---
 

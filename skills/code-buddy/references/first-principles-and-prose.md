@@ -6,7 +6,7 @@
 - [Intuition before mechanism](#intuition-before-mechanism)
 - [Where this applies in Pass 1 and Pass 2](#where-this-applies-in-pass-1-and-pass-2)
 - [Literal technical prose](#literal-technical-prose)
-- [Before and after exemplar](#before-and-after-exemplar)
+- [Before and after exemplars](#before-and-after-exemplars)
 
 Use this reference whenever you explain the existing system, justify a target boundary or public API (Pass 1),
 frame an implementation decision, or walk through a code step (Pass 2).
@@ -103,32 +103,39 @@ sends) before reaching for metaphors. When an analogy helps, verify it and state
 
 ## Literal technical prose
 
-A developer who knows the language but does not know this library or codebase must follow every sentence on the
-first read.
+A developer who knows the language and general systems engineering—yet does not know this library or codebase—must follow every sentence on the first read.
 
-- **Literal verbs.** Say what the code does: *returns, stores, calls, waits, copies, drops, frees*. Avoid vague
-  figures of speech (*hands back, packs, lives, plumbs, wires up, in flight*).
-- **Say what a thing is before its library name.** Explain the role in plain words first, then give the library
-  or crate term in parentheses.
-- **One name per thing — the name in the code.** Use real type, field, and function names (`WriteSnapshot`,
-  `UnacknowledgedSends`), never opaque IDs (`C1`, `E2`, `D4`).
-- **State why for every unusual mechanism.** When code bit-packs two integers, calls `SemaphorePermit::forget`,
-  or clamps a shift amount, explain what invariant it preserves or what hazard it prevents.
-- **Short sentences, one idea per sentence.** Standard engineering terms (*mutex, semaphore, callback,
-  idempotency key*) are fine; coined labels and undefined acronyms are not.
+- **Use standard technical terms.** Name concepts by their established terms (*untrusted input, bound parameters, compile-time SQL literal, authentication, authorization, mutex, semaphore, callback, idempotency key*). Avoid folk paraphrases (*"outside data"*, *"developer-written text"*), coined labels, and undefined acronyms.
+- **Explain crate- and library-specific APIs by role first.** For an unfamiliar library primitive or crate term (such as `librdkafka`'s `opaque` or `tokio::sync::Semaphore`), state its role first, then give the library name in parentheses. Keep standard engineering terms direct.
+- **Active voice with the component, type, or function as the subject.** Write *"The query builder passes untrusted input only through bound parameters"* and *"The compiler rejects unsanitized strings"*, avoiding passive constructions (*"files are opened"*, *"shift is clamped"*).
+- **Operation verbs only.** Say what the code does: *returns, passes, binds, stores, calls, waits, copies, rejects, drops, frees*. Avoid motion metaphors (*travels, flows, hands back, packs, lives, plumbs, wires up, in flight*) and person verbs (*asks, knows, wants, answers, sees, lets*).
+- **Avoid "may".** "May" blurs permission ("allowed to") and possibility ("might happen"). Use "can" for capability or allowance, a noun phrase for limits (*"4 GiB limit"*), or state the exact condition.
+- **Concrete, durable claims.** Replace vague qualities (*"locked down"*, *"safe"*, *"hardened"*, *"robust"*) with the actual restriction or mechanism, and drop temporary status filler (*"for now"*).
+- **One name per thing — the name in the code.** Use real type, field, and function names (`WriteSnapshot`, `UnacknowledgedSends`), avoiding opaque IDs (`C1`, `E2`, `D4`).
+- **State why for every unusual mechanism.** When code bit-packs two integers, calls `SemaphorePermit::forget`, or clamps a shift amount, explain what invariant it preserves or what hazard it prevents.
+- **Short sentences, one idea per sentence.**
 
 ---
 
-## Before and after exemplar
+## Before and after exemplars
+
+```text
+Unclear: Only SQL text our developers wrote can reach DuckDB; outside data travels only as bound
+         parameters. DuckDB settings are already locked down (out of scope for now).
+
+Clear:   Only compile-time SQL literals reach DuckDB; the query builder passes untrusted input
+         exclusively through bound parameters, enforced by the type system. DuckDB settings
+         restrict local file reads to /data and disable outbound network access.
+```
 
 ```text
 Unclear: librdkafka hands back one usize per record (its opaque value). Step 4 packs two things into it:
          the send's key in the high 32 bits and the record's index in the low 32 bits.
 
-Clear:   When we give librdkafka a record, we can attach a number (a usize) to it. librdkafka never reads
-         this number; it returns it to us with that record's delivery result (librdkafka calls it the opaque).
-         We store two numbers in it: the upper 32 bits hold the slot index of the send in
-         UnacknowledgedSends, and the lower 32 bits hold the record's position in that send's slice.
-         When a delivery result arrives, the callback finds the right send and marks the right record
-         without a separate lookup table.
+Clear:   When we enqueue a record in librdkafka, we attach a usize tag (librdkafka calls it opaque).
+         librdkafka never reads this tag; it passes the tag back to the delivery callback with that
+         record's result. We store two integers in it: the upper 32 bits hold the slot index of the
+         send in UnacknowledgedSends, and the lower 32 bits hold the record's position in that send's
+         slice. When a delivery result arrives, the callback indexes directly into the send and marks
+         the record without a separate lookup table.
 ```

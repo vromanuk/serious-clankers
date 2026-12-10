@@ -4,8 +4,8 @@
 
 - [Design rules](#design-rules)
 - [1. Physical & Runtime Constraints / Forced vs Chosen](#1-physical--runtime-constraints--forced-vs-chosen)
-- [2. C4 Component Diagram (Existing / Target System Map)](#2-c4-component-diagram-existing--target-system-map)
-- [3. Rich Sequence Diagram (Happy & Failure Flows)](#3-rich-sequence-diagram-happy--failure-flows)
+- [2. C4 Container / Component Diagram (Existing / Target System Map)](#2-c4-container--component-diagram-existing--target-system-map)
+- [3. Sequence Diagram (UML Lifelines vs. Flow Table)](#3-sequence-diagram-uml-lifelines-vs-flow-table)
 - [4. EventStorming Happy Path, Domain Grouping & Failure Cards](#4-eventstorming-happy-path-domain-grouping--failure-cards)
 - [5. Public Contract Black-Box Table](#5-public-contract-black-box-table)
 - [6. Collapsible Decision Card (Open & Settled)](#6-collapsible-decision-card-open--settled)
@@ -64,122 +64,256 @@ Naive → Real, Forced vs Chosen" before the Target C4 map and public signatures
 
 ---
 
-## 2. C4 Component Diagram (Existing / Target System Map)
+## 2. C4 Container / Component Diagram (Existing / Target System Map)
 
-Use in **Section 2 (Existing System)** and **Section 4 (Target Design)**. Mark each box with its change state:
-`is-existing`, `is-modified`, `is-new`, or `is-external`.
+Use in **Section 2 (Existing System)** and **Section 4 (Target Design)**. Follow [c4model.com](https://c4model.com/diagrams/notation) so every diagram stands on its own without prose:
+
+- **Title & legend:** state diagram type and scope in `.diagram-caption` (`Component Diagram — Snapshot Consumer`), and pair it with a legend covering every state, border, and line style (`Existing`, `Modified`, `New`, `External`, risk arrow).
+- **Clear abstraction boundary:** distinguish **Containers** (separately deployable services, workers, databases, buckets) from **Components** (code modules behind an interface inside one container). Enclose the scoped container or system in one **dashed boundary box** labeled with its name and type (`[Container: Snapshot Consumer · Rust]`). Place callers on the left and external downstream systems on the right, outside the boundary.
+- **Element anatomy:** every box shows **Name** (bold), **`[Type · Technology/Crate]`** (monospace), a 1–2 line **responsibility**, and an optional `Owns:` or `Risk:` line.
+- **Relationships (arrows directly between boxes — never a separate edge list underneath):**
+  - **Unidirectional** arrows only (draw two separate arrows for two-way communication).
+  - **Intent matching direction** — specific operation verb, never vague `"Uses"` or `"Calls"`.
+  - **Protocol / technology on inter-container arrows** (`[gRPC]`, `[HTTPS / S3 API]`, `[Kafka]`).
+  - Highlight risk or unguarded paths with a red dashed arrow; route long spans along the top or bottom margin so arrows stay clear of intermediate boxes.
+- **Draw as static inline `<svg class="diagram-svg">`** inside `.diagram-svg-wrap` (zero JS, zero external dependencies).
 
 ```html
 <div class="diagram-frame">
   <div class="diagram-caption">
-    <span>Component Map — Current System &amp; Proposed Touchpoints</span>
+    <span>Component Diagram — Snapshot Consumer (Current)</span>
     <span>
       <span class="badge badge-muted">Existing</span>
       <span class="badge badge-active">Modified</span>
       <span class="badge badge-agreed">New</span>
       <span class="badge badge-proposed">External</span>
+      <span class="badge badge-failure">Unguarded / Risk</span>
     </span>
   </div>
 
-  <div class="c4-grid">
-    <div class="c4-node is-existing">
-      <div class="c4-node-head">
-        <span class="c4-node-title">Kafka Consumer Loop</span>
-        <span class="badge badge-muted">Existing</span>
-      </div>
-      <div class="c4-node-role">Polls telemetry batches and tracks per-partition windows.</div>
-      <div class="c4-node-owns"><strong>Owns:</strong> partition state, offset commit cursor</div>
-    </div>
+  <div class="diagram-svg-wrap">
+    <svg class="diagram-svg" viewBox="0 0 920 260" width="920" height="260" role="img" aria-label="Component diagram of Snapshot Consumer showing Kafka Broker, Consumer Loop, Snapshot Uploader, and S3 Object Store">
+      <defs>
+        <marker id="c4-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#4b5563"/>
+        </marker>
+        <marker id="c4-arrow-risk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#c53424"/>
+        </marker>
+        <marker id="c4-arrow-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#6e6e73"/>
+        </marker>
+      </defs>
 
-    <div class="c4-node is-modified">
-      <div class="c4-node-head">
-        <span class="c4-node-title">Snapshot Uploader</span>
-        <span class="badge badge-active">Modified</span>
-      </div>
-      <div class="c4-node-role">Uploads serialized snapshot files; gains bounded retry and per-attempt timeout.</div>
-      <div class="c4-node-owns"><strong>Owns:</strong> S3 client wrapper, upload deadline</div>
-    </div>
+      <!-- Container boundary -->
+      <rect x="214" y="14" width="492" height="196" rx="12" fill="#fafafc" stroke="#a1a1aa" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="228" y="34" font-size="11.5" font-weight="600" fill="#6e6e73">Snapshot Consumer [Container · Rust]</text>
 
-    <div class="c4-node is-external">
-      <div class="c4-node-head">
-        <span class="c4-node-title">S3 Object Store</span>
-        <span class="badge badge-proposed">External</span>
-      </div>
-      <div class="c4-node-role">Stores Parquet snapshots; can time out, throttle (503), or drop replies.</div>
-      <div class="c4-node-owns"><strong>Risk:</strong> partial outage stalls commits</div>
-    </div>
-  </div>
+      <!-- Caller / External (left): Kafka Broker -->
+      <rect x="12" y="54" width="166" height="114" rx="10" fill="#fffaf0" stroke="#e2a83c" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="24" y="76" font-size="13.5" font-weight="700" fill="#1d1d1f">Kafka Broker</text>
+      <text x="24" y="93" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#8f5400">[External · Stream]</text>
+      <text x="24" y="114" font-size="11.5" fill="#424245">Delivers partition batches</text>
+      <text x="24" y="130" font-size="11.5" fill="#424245">and stores committed</text>
+      <text x="24" y="146" font-size="11.5" fill="#424245">offsets.</text>
 
-  <div class="c4-edges">
-    <div class="c4-edge">
-      <strong>Kafka Consumer Loop</strong>
-      <span class="c4-edge-arrow">──►</span>
-      <strong>Snapshot Uploader</strong>
-      <span>sends <code>Snapshot { partition: 3, end_offset: 120, bytes: 4.2 MiB }</code></span>
-    </div>
-    <div class="c4-edge">
-      <strong>Snapshot Uploader</strong>
-      <span class="c4-edge-arrow">──►</span>
-      <strong>S3 Object Store</strong>
-      <span><code>PutObject(key="p3/000120.parquet")</code> (currently no timeout, no retry)</span>
-    </div>
+      <!-- Component 1 (Existing): Consumer Loop -->
+      <rect x="234" y="54" width="194" height="124" rx="10" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.5"/>
+      <rect x="234" y="54" width="4" height="124" rx="2" fill="#86868b"/>
+      <text x="248" y="76" font-size="13.5" font-weight="700" fill="#1d1d1f">Consumer Loop</text>
+      <text x="248" y="93" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#6e6e73">[Component · consumer.rs]</text>
+      <text x="248" y="114" font-size="11.5" fill="#424245">Polls record batches and</text>
+      <text x="248" y="130" font-size="11.5" fill="#424245">tracks partition windows.</text>
+      <text x="248" y="156" font-size="11" fill="#6e6e73">Owns: offset commit cursor</text>
+
+      <!-- Component 2 (Modified): Snapshot Uploader -->
+      <rect x="492" y="54" width="194" height="124" rx="10" fill="#f5f9ff" stroke="#93c5fd" stroke-width="1.5"/>
+      <rect x="492" y="54" width="4" height="124" rx="2" fill="#0071e3"/>
+      <text x="506" y="76" font-size="13.5" font-weight="700" fill="#1d1d1f">Snapshot Uploader</text>
+      <text x="506" y="93" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#005bb5">[Component · uploader.rs]</text>
+      <text x="506" y="114" font-size="11.5" fill="#424245">Uploads Parquet snapshots;</text>
+      <text x="506" y="130" font-size="11.5" fill="#424245">gains retry + timeout.</text>
+      <text x="506" y="156" font-size="11" fill="#6e6e73">Owns: S3 client wrapper</text>
+
+      <!-- External (right): S3 Object Store -->
+      <rect x="742" y="54" width="166" height="114" rx="10" fill="#fffaf0" stroke="#e2a83c" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="754" y="76" font-size="13.5" font-weight="700" fill="#1d1d1f">S3 Object Store</text>
+      <text x="754" y="93" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#8f5400">[External · Storage]</text>
+      <text x="754" y="114" font-size="11.5" fill="#424245">Stores Parquet snapshots;</text>
+      <text x="754" y="130" font-size="11.5" fill="#424245">can throttle (503) or</text>
+      <text x="754" y="146" font-size="11.5" fill="#424245">time out.</text>
+
+      <!-- Relationship 1: Kafka -> Consumer Loop -->
+      <line x1="178" y1="98" x2="232" y2="98" stroke="#4b5563" stroke-width="1.6" marker-end="url(#c4-arrow)"/>
+      <rect x="176" y="64" width="58" height="26" rx="4" fill="#ffffff" stroke="#e5e5ea"/>
+      <text x="205" y="76" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d1d1f">Polls</text>
+      <text x="205" y="87" text-anchor="middle" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#6e6e73">[Kafka]</text>
+
+      <!-- Relationship 2: Consumer Loop -> Snapshot Uploader -->
+      <line x1="428" y1="112" x2="490" y2="112" stroke="#4b5563" stroke-width="1.6" marker-end="url(#c4-arrow)"/>
+      <rect x="430" y="80" width="58" height="26" rx="4" fill="#ffffff" stroke="#e5e5ea"/>
+      <text x="459" y="92" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d1d1f">Uploads</text>
+      <text x="459" y="103" text-anchor="middle" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#6e6e73">4.2 MiB</text>
+
+      <!-- Relationship 3 (Risk): Snapshot Uploader -> S3 -->
+      <line x1="686" y1="112" x2="740" y2="112" stroke="#c53424" stroke-width="1.7" stroke-dasharray="5 3" marker-end="url(#c4-arrow-risk)"/>
+      <rect x="681" y="70" width="66" height="34" rx="4" fill="#fdf1ef" stroke="#f5c6c0"/>
+      <text x="714" y="83" text-anchor="middle" font-size="10.5" font-weight="600" fill="#c53424">PutObject</text>
+      <text x="714" y="94" text-anchor="middle" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#c53424">[HTTPS]</text>
+      <text x="714" y="103" text-anchor="middle" font-size="9" fill="#9a2418">no timeout</text>
+
+      <!-- Relationship 4 (Return / bottom lane): Consumer Loop -> Kafka commit -->
+      <path d="M 331 178 L 331 232 L 95 232 L 95 170" fill="none" stroke="#6e6e73" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#c4-arrow-ret)"/>
+      <rect x="136" y="219" width="154" height="24" rx="5" fill="#ffffff" stroke="#d2d2d7"/>
+      <text x="213" y="235" text-anchor="middle" font-size="10.5" fill="#424245">Commits offset (p=3 → 120) [Kafka]</text>
+    </svg>
   </div>
 </div>
 ```
 
 ---
 
-## 3. Rich Sequence Diagram (Happy & Failure Flows)
+## 3. Sequence Diagram (UML Lifelines vs. Flow Table)
 
-Use in **Section 2 (Current flow)** and **Section 4 (Target happy + failure recovery)**. Add `is-failure` on the
-step where things fail and `is-recovery` on the recovery step.
+Use in **Section 2 (Current flow)** and **Section 4 (Target happy + failure recovery)**. Pick the shape that fits the flow:
+
+- **Multi-actor flow with replies, self-calls, retries, or failure branches (3+ participants):** draw a **static inline `<svg>` UML sequence diagram** inside `.diagram-frame`:
+  - **Actor boxes** across the top (repeated at the bottom on tall diagrams), dashed amber for external systems, solid for internal components.
+  - **Vertical dashed lifelines** running down from every actor box.
+  - **True directional horizontal arrows** between lifelines: solid for calls (left-to-right or right-to-left), dashed for returns/streams, right-hand U-loop back to the same lifeline for **self-calls**, red band + red arrow for **failure** steps, green band + green arrow for **recovery** steps.
+  - **Left-margin step numbers** (`01`, `02`, …), concise action text above the arrow, and a monospace sample payload below it (white-backed so vertical lifelines stay behind text).
+- **Linear transformation pipeline (few replies or branches):** use a compact 4-column **Flow Table** (`# | Where | What happens | Result (sample)`).
+- Never emit floating actor pills above a flat list of right-pointing arrows.
+
+### UML Sequence Diagram (`<svg>` reference example)
 
 ```html
 <div class="diagram-frame">
   <div class="diagram-caption">
-    <span>Sequence — Snapshot Upload with S3 Timeout Recovery</span>
-    <span class="badge badge-active">Target Flow</span>
+    <span>Sequence Diagram — Snapshot Upload with S3 Timeout Recovery</span>
+    <span>
+      <span class="badge badge-active">Target Flow</span>
+      <span class="badge badge-failure">Failure</span>
+      <span class="badge badge-agreed">Recovery</span>
+    </span>
   </div>
 
-  <div class="seq-diagram">
-    <div class="seq-actors">
-      <span class="seq-actor-pill">Consumer Loop</span>
-      <span class="seq-actor-pill">Snapshot Uploader</span>
-      <span class="seq-actor-pill is-external">S3 Object Store</span>
-      <span class="seq-actor-pill is-external">Kafka Broker</span>
-    </div>
+  <div class="diagram-svg-wrap">
+    <svg class="diagram-svg" viewBox="0 0 860 390" width="860" height="390" role="img" aria-label="Sequence diagram showing Consumer Loop, Snapshot Uploader, S3 Object Store, and Kafka Broker handling an S3 timeout and retry">
+      <defs>
+        <marker id="seq-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0071e3"/>
+        </marker>
+        <marker id="seq-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#6e6e73"/>
+        </marker>
+        <marker id="seq-fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#c53424"/>
+        </marker>
+        <marker id="seq-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b7f46"/>
+        </marker>
+      </defs>
 
-    <ol class="seq-steps">
-      <li class="seq-step">
-        <span class="seq-num">01</span>
-        <span class="seq-from">Consumer Loop</span>
-        <span class="seq-dir">──►</span>
-        <span class="seq-to">Snapshot Uploader</span>
-        <span class="seq-msg">upload snapshot <span class="seq-payload">p=3, offset=120</span></span>
-      </li>
-      <li class="seq-step is-failure">
-        <span class="seq-num">02</span>
-        <span class="seq-from">Snapshot Uploader</span>
-        <span class="seq-dir">──✕</span>
-        <span class="seq-to">S3 Object Store</span>
-        <span class="seq-msg">attempt 1 timed out after 5s <span class="seq-payload">Timeout</span></span>
-      </li>
-      <li class="seq-step is-recovery">
-        <span class="seq-num">03</span>
-        <span class="seq-from">Snapshot Uploader</span>
-        <span class="seq-dir">──►</span>
-        <span class="seq-to">S3 Object Store</span>
-        <span class="seq-msg">wait 180ms (full jitter), retry same key <span class="seq-payload">200 OK</span></span>
-      </li>
-      <li class="seq-step">
-        <span class="seq-num">04</span>
-        <span class="seq-from">Consumer Loop</span>
-        <span class="seq-dir">──►</span>
-        <span class="seq-to">Kafka Broker</span>
-        <span class="seq-msg">commit offset after confirmed write <span class="seq-payload">p=3 → 120</span></span>
-      </li>
-    </ol>
+      <!-- Step bands (drawn behind lifelines) -->
+      <rect x="10" y="132" width="840" height="54" rx="6" fill="#fdf1ef"/>
+      <rect x="10" y="246" width="840" height="54" rx="6" fill="#eaf7ef"/>
+
+      <!-- Lifelines (x = 135, 345, 555, 765) -->
+      <line x1="135" y1="50" x2="135" y2="342" stroke="#c7c7cc" stroke-width="1.4" stroke-dasharray="5 4"/>
+      <line x1="345" y1="50" x2="345" y2="342" stroke="#c7c7cc" stroke-width="1.4" stroke-dasharray="5 4"/>
+      <line x1="555" y1="50" x2="555" y2="342" stroke="#e2a83c" stroke-width="1.4" stroke-dasharray="5 4"/>
+      <line x1="765" y1="50" x2="765" y2="342" stroke="#e2a83c" stroke-width="1.4" stroke-dasharray="5 4"/>
+
+      <!-- Top actor boxes -->
+      <rect x="61" y="12" width="148" height="38" rx="8" fill="#ffffff" stroke="#86868b" stroke-width="1.4"/>
+      <text x="135" y="35" text-anchor="middle" font-size="13" font-weight="600" fill="#1d1d1f">Consumer Loop</text>
+
+      <rect x="267" y="12" width="156" height="38" rx="8" fill="#f5f9ff" stroke="#0071e3" stroke-width="1.4"/>
+      <text x="345" y="35" text-anchor="middle" font-size="13" font-weight="600" fill="#1d1d1f">Snapshot Uploader</text>
+
+      <rect x="481" y="12" width="148" height="38" rx="8" fill="#fffaf0" stroke="#e2a83c" stroke-width="1.4" stroke-dasharray="5 3"/>
+      <text x="555" y="35" text-anchor="middle" font-size="13" font-weight="600" fill="#8f5400">S3 Object Store</text>
+
+      <rect x="691" y="12" width="148" height="38" rx="8" fill="#fffaf0" stroke="#e2a83c" stroke-width="1.4" stroke-dasharray="5 3"/>
+      <text x="765" y="35" text-anchor="middle" font-size="13" font-weight="600" fill="#8f5400">Kafka Broker</text>
+
+      <!-- Step 01: Consumer Loop -> Snapshot Uploader -->
+      <circle cx="28" cy="96" r="11" fill="#f2f2f5" stroke="#d2d2d7"/>
+      <text x="28" y="100" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" fill="#424245">01</text>
+      <line x1="135" y1="96" x2="341" y2="96" stroke="#0071e3" stroke-width="1.7" marker-end="url(#seq-call)"/>
+      <rect x="164" y="72" width="152" height="19" rx="4" fill="#ffffff"/>
+      <text x="240" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="#1d1d1f">upload_snapshot()</text>
+      <rect x="174" y="101" width="132" height="18" rx="4" fill="#f2f2f5"/>
+      <text x="240" y="114" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#424245">p=3, offset=120</text>
+
+      <!-- Step 02 (Failure): Snapshot Uploader -> S3 -->
+      <circle cx="28" cy="158" r="11" fill="#fdf1ef" stroke="#f5c6c0"/>
+      <text x="28" y="162" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" fill="#c53424">02</text>
+      <line x1="345" y1="158" x2="546" y2="158" stroke="#c53424" stroke-width="1.7" marker-end="url(#seq-fail)"/>
+      <text x="555" y="163" text-anchor="middle" font-size="14" font-weight="700" fill="#c53424">✕</text>
+      <rect x="372" y="135" width="156" height="18" rx="4" fill="#fdf1ef"/>
+      <text x="450" y="148" text-anchor="middle" font-size="12" font-weight="600" fill="#c53424">PutObject attempt 1</text>
+      <rect x="394" y="163" width="112" height="18" rx="4" fill="#ffffff"/>
+      <text x="450" y="176" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#c53424">Timeout after 5s</text>
+
+      <!-- Step 03 (Self-call): Snapshot Uploader computes backoff -->
+      <circle cx="28" cy="214" r="11" fill="#f2f2f5" stroke="#d2d2d7"/>
+      <text x="28" y="218" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" fill="#424245">03</text>
+      <path d="M 345 204 H 392 Q 398 204 398 210 V 222 Q 398 228 392 228 H 350" fill="none" stroke="#0071e3" stroke-width="1.6" marker-end="url(#seq-call)"/>
+      <rect x="406" y="200" width="214" height="32" rx="5" fill="#ffffff" stroke="#e5e5ea"/>
+      <text x="414" y="214" font-size="11.5" font-weight="600" fill="#1d1d1f">compute_backoff_delay(1)</text>
+      <text x="414" y="227" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#424245">sleep 180ms (full jitter)</text>
+
+      <!-- Step 04 (Recovery): Snapshot Uploader -> S3 -> returns 200 -->
+      <circle cx="28" cy="272" r="11" fill="#eaf7ef" stroke="#a7e0be"/>
+      <text x="28" y="276" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" fill="#1b7f46">04</text>
+      <line x1="345" y1="266" x2="551" y2="266" stroke="#1b7f46" stroke-width="1.7" marker-end="url(#seq-ok)"/>
+      <text x="450" y="259" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1b7f46">PutObject retry (same key)</text>
+      <line x1="555" y1="286" x2="349" y2="286" stroke="#1b7f46" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#seq-ok)"/>
+      <rect x="398" y="276" width="104" height="17" rx="4" fill="#ffffff"/>
+      <text x="450" y="288" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#1b7f46">200 OK · etag</text>
+
+      <!-- Step 05: Consumer Loop -> Kafka Broker -->
+      <circle cx="28" cy="322" r="11" fill="#f2f2f5" stroke="#d2d2d7"/>
+      <text x="28" y="326" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="700" fill="#424245">05</text>
+      <line x1="135" y1="322" x2="761" y2="322" stroke="#0071e3" stroke-width="1.7" marker-end="url(#seq-call)"/>
+      <rect x="352" y="302" width="196" height="18" rx="4" fill="#ffffff"/>
+      <text x="450" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#1d1d1f">commit_offset() after upload</text>
+      <rect x="404" y="325" width="92" height="17" rx="4" fill="#f2f2f5"/>
+      <text x="450" y="337" text-anchor="middle" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#424245">p=3 → 120</text>
+
+      <!-- Bottom actor boxes -->
+      <rect x="61" y="346" width="148" height="32" rx="8" fill="#ffffff" stroke="#86868b" stroke-width="1.3"/>
+      <text x="135" y="366" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1d1d1f">Consumer Loop</text>
+      <rect x="267" y="346" width="156" height="32" rx="8" fill="#f5f9ff" stroke="#0071e3" stroke-width="1.3"/>
+      <text x="345" y="366" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1d1d1f">Snapshot Uploader</text>
+      <rect x="481" y="346" width="148" height="32" rx="8" fill="#fffaf0" stroke="#e2a83c" stroke-width="1.3" stroke-dasharray="5 3"/>
+      <text x="555" y="366" text-anchor="middle" font-size="12.5" font-weight="600" fill="#8f5400">S3 Object Store</text>
+      <rect x="691" y="346" width="148" height="32" rx="8" fill="#fffaf0" stroke="#e2a83c" stroke-width="1.3" stroke-dasharray="5 3"/>
+      <text x="765" y="366" text-anchor="middle" font-size="12.5" font-weight="600" fill="#8f5400">Kafka Broker</text>
+    </svg>
   </div>
+</div>
+```
+
+### Linear Flow Table (alternative for single-direction pipelines)
+
+```html
+<div class="diagram-frame">
+  <div class="diagram-caption">
+    <span>Pipeline — Parse, Validate, Transform</span>
+    <span class="badge badge-muted">Current Flow</span>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Where</th><th>What happens</th><th>Output (sample)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td><code>parser.rs</code></td><td>Parses raw CSV rows into typed records.</td><td><code>Vec&lt;OrderRow&gt;</code> (120 rows)</td></tr>
+      <tr><td>2</td><td><code>validator.rs</code></td><td>Rejects negative quantities and unknown SKUs.</td><td><code>ValidBatch</code></td></tr>
+    </tbody>
+  </table>
 </div>
 ```
 
@@ -319,7 +453,7 @@ remove `open` once agreed.
     <div class="gwt">
       <span class="gwt-k">Given</span><span class="gwt-v"><code>SnapshotWritten(partition=3, offset=120)</code> and <code>PartitionRevoked(partition=3)</code></span>
       <span class="gwt-k">When</span><span class="gwt-v">the worker attempts <code>CommitOffsets(partition=3)</code></span>
-      <span class="gwt-k">Then</span><span class="gwt-v">no commit is sent; partition 3 remains at its previous committed offset</span>
+      <span class="gwt-k">Then</span><span class="gwt-v">the worker skips the commit; partition 3 remains at its previous committed offset</span>
     </div>
   </div>
 </details>
@@ -517,7 +651,7 @@ automatically.
 }</code></pre>
     <p><strong>How it works (key invariants):</strong></p>
     <ul>
-      <li><code>shift</code> is clamped at <code>31</code> so <code>1u32 &lt;&lt; shift</code> never panics on overflow; <code>saturating_mul</code> handles large base durations cleanly.</li>
+      <li>Clamps <code>shift</code> at <code>31</code> so <code>1u32 &lt;&lt; shift</code> never panics on overflow; <code>saturating_mul</code> handles large base durations cleanly.</li>
       <li>Passing <code>unit_random</code> in as a parameter keeps RNG out of decision code so unit tests stay deterministic.</li>
     </ul>
     <p><strong>Branches without a matching scenario:</strong> None.</p>
@@ -571,3 +705,6 @@ Use in **Section 7** once all build steps finish.
 - [ ] Every `<pre><code>` escapes `<`, `>`, `&` and keeps newlines.
 - [ ] No external URLs, CDNs, Mermaid, or ASCII main diagrams.
 - [ ] Every inferred item is visibly badged `Assumed`.
+- [ ] C4 diagrams (Sections 2 and 4) follow `c4model.com`: title names diagram type and scope, legend explains colors/borders/lines, dashed boundary frames the container/system, every element lists name + `[Type · Tech]` + responsibility, and arrows are unidirectional with intent and inter-container protocol.
+- [ ] Sequence diagrams use inline SVG with actor lifelines, directional arrows, self-call loops, and dashed returns (or a 4-column flow table for linear pipelines) — never floating pills above a flat row list.
+- [ ] Prose uses standard technical terms (no folk paraphrases or vague qualities like "locked down"), active voice, operation verbs (no "travels" / "in flight" / person verbs), no "may", and no "for now".

@@ -7,7 +7,7 @@ Build non-trivial code together with the user via a **living, self-contained HTM
 - **Single visual source of truth.** Mission, existing vs target C4 maps, runtime constraints, rich sequence diagrams with concrete payloads, EventStorming happy and failure scenarios, collapsible open/settled decision cards, and the live build tracker all live in one offline, searchable HTML document outside the repo.
 - **Two passes: intuition first, code details second.** Pass 1 aligns on the existing system, verified physical/runtime constraints, event-driven behavior (happy + failure cases), and target boundaries/public contract (derived from naive → real, separating forced vs chosen) with zero production code. Pass 2 resolves implementation decisions and builds one agreed slice at a time.
 - **Skeptic first, user decides.** Before presenting any API, decision option, or code step, the agent loads the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and cites the rules applied. Every option card states when it gets worse (`Worse when`), and the agent stops for every trigger in `references/decision-triggers.md`.
-- **Literal technical prose and concrete proposals.** The agent drafts full proposals from the codebase, tags inferences as `Assumed`, explains what a thing is before its library name, and asks directly about real forks without vague teacher-quiz prompts.
+- **Literal technical prose and concrete proposals.** The agent drafts full proposals from the codebase, tags inferences as `Assumed`, uses standard technical terms in the active voice with operation verbs (explaining the role first only for crate- or library-specific APIs), avoids "may" and vague qualities, and asks directly about real forks without vague teacher-quiz prompts.
 
 ## Triggers
 
@@ -20,7 +20,7 @@ Build non-trivial code together with the user via a **living, self-contained HTM
 
 ### Behavior: Initialize workbench and orient before code
 
-At the start of a session, the agent SHALL inspect the existing codebase, clone `templates/workbench-starter.html` via shell `cp` to `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`, and populate Mission/Scope, Existing System C4 and sequence diagrams with real sample values, and verified Physical & Runtime Constraints. It SHALL write zero production code in Pass 1 and SHALL keep its terminal reply concise (file/anchor, brief delta, concrete ask).
+At the start of a session, the agent SHALL inspect the existing codebase, clone `templates/workbench-starter.html` via shell `cp` to `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`, and populate Mission/Scope, Existing System C4 diagram (following `c4model.com`: dashed container/system boundary, elements with name + type/technology + responsibility, and unidirectional labeled arrows directly between boxes) and current sequence diagram (inline SVG with actor lifelines, directional arrows, self-calls, and dashed returns — or a 4-column flow table for linear pipelines) with concrete sample values, plus verified Physical & Runtime Constraints. It SHALL write zero production code in Pass 1 and SHALL keep its terminal reply concise (file/anchor, brief delta, concrete ask).
 
 #### Scenario: Existing code already defines part of the flow
 
@@ -95,6 +95,10 @@ The agent MUST NOT continue past an ambiguity, missing decision, or failing chec
 ### Constraint: No vague Socratic prompts
 
 The agent MUST NOT ask vague quiz questions like "Do you see another actor, step, or rule?" or force an end-of-session quiz without the user opting in.
+
+### Constraint: Technical prose
+
+The agent MUST NOT replace standard technical terms (untrusted input, bound parameters, compile-time SQL literal, authentication, authorization, idempotency key) with folk paraphrases ("outside data", "developer-written text"), use motion metaphors ("travels", "hands back", "in flight") or person verbs ("asks", "knows", "lets"), use "may", use vague qualities ("locked down", "safe", "hardened"), or add temporary filler ("for now"). It writes in the active voice with the component, type, or function as the subject, uses operation verbs and standard technical terms (reserving role-first explanations for crate- or library-specific APIs), and uses "can", a noun phrase for limits, or the exact condition.
 
 ### Constraint: No commits
 

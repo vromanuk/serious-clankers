@@ -686,76 +686,16 @@
     }
     .c4-edge-arrow { color: var(--accent); font-weight: 700; font-family: var(--font-mono); }
 
-    /* Rich Sequence Diagram */
-    .seq-diagram {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    /* Inline SVG Diagrams (C4 Component & UML Sequence) */
+    .diagram-svg-wrap {
       overflow-x: auto;
+      padding: 4px 0 2px;
     }
-    .seq-actors {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 4px;
-    }
-    .seq-actor-pill {
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      border: 1px solid var(--line-strong);
-      color: var(--ink);
-    }
-    .seq-actor-pill.is-external {
-      border-style: dashed;
-      border-color: var(--es-ext-bd);
-      background: var(--es-ext-bg);
-      color: var(--es-ext-tx);
-    }
-
-    .seq-steps {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      max-width: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .seq-step {
-      display: grid;
-      grid-template-columns: 28px minmax(120px, 180px) auto minmax(120px, 180px) minmax(180px, 1fr);
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      font-size: 14px;
-    }
-    .seq-step.is-failure { border-color: var(--es-risk-bd); background: var(--es-risk-bg); }
-    .seq-step.is-recovery { border-color: rgba(27, 127, 70, 0.35); background: var(--good-soft); }
-    .seq-num {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .seq-from, .seq-to { font-weight: 600; color: var(--ink); }
-    .seq-dir { font-family: var(--font-mono); color: var(--accent); font-weight: 700; }
-    .seq-step.is-failure .seq-dir { color: var(--bad); }
-    .seq-msg { color: var(--ink-secondary); }
-    .seq-payload {
-      display: inline-block;
-      margin-left: 6px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--ink);
-      background: var(--surface-muted);
-      padding: 1px 6px;
-      border-radius: 4px;
+    .diagram-svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto;
     }
 
     /* EventStorming Legend & Horizontal Timeline */
@@ -1066,10 +1006,6 @@
       .section-card > summary { padding: 16px 18px; }
       .section-body { padding: 4px 18px 20px; }
       .pass-stepper { grid-template-columns: 1fr; }
-      .seq-step {
-        grid-template-columns: 24px 1fr;
-        gap: 4px 8px;
-      }
     }
   </style>
 </head>
@@ -1190,7 +1126,7 @@
         </summary>
         <div class="section-body">
           <!-- SLOT:SYSTEM_MAP -->
-          <p>Populate with a C4 component map (marking Existing, Modified, New, and External systems) and a sequence diagram of today's flow using concrete example values.</p>
+          <p>Populate with a C4 component diagram (inline SVG: callers, dashed system boundary with internal components, external systems, and directed labeled arrows) and a UML sequence diagram (inline SVG with lifelines, directional arrows, self-calls, and dashed returns — or a 4-column flow table for linear pipelines) using concrete sample values.</p>
           <!-- /SLOT:SYSTEM_MAP -->
         </div>
       </details>
@@ -1321,7 +1257,7 @@
           ".content h1, .content h2, .content h3, .content h4, " +
           ".content p, .content li, .content details.item-card > summary, " +
           ".content .callout, .content .gwt-v, .content td, " +
-          ".content .es-node, .content .c4-node, .content .option-flow, .content pre code"
+          ".content .es-node, .content .c4-node, .content .diagram-svg, .content .option-flow, .content pre code"
         );
         const items = [];
         let uid = 0;

@@ -7,7 +7,7 @@ description: >
   description, fill a PR body, summarize a branch for a PR, or refresh a description after new
   commits, even when they only say "PR body" or "write up this branch". Not for code review
   alone or commit messages.
-spec_hash: 5dfcff2f0b04
+spec_hash: 51c4757f17bb
 ---
 
 # PR description
@@ -20,7 +20,7 @@ Write a PR a reviewer can act on: why it exists and the idea behind it, what cha
 2. **Updating an existing description:** first compare each of its sentences with the current diff and tell the user which ones no longer hold. Then rewrite.
 3. **Read the ticket** when a key is in the branch, title or user text and a ticket tool is available. Use it for the need; do not paste it.
 4. **Draft** with the rules below.
-5. **Check the draft** before delivering, and fix what fails: every claim traces to the diff, the ticket or the user; `Why:` ends with the idea behind the change, for a fix as much as for a feature; the labels follow the shape below; `Risk:` is answered; no sentence uses a person's verb for a system; a reviewer would miss each sentence if it were cut.
+5. **Check the draft** before delivering, and fix what fails: every claim traces to the diff, the ticket or the user; `Why:` ends with the idea behind the change, for a fix as much as for a feature; the labels follow the shape below; `Risk:` is answered; sentences use active voice, operation verbs, and no "may"; a reviewer would miss each sentence if it were cut.
 6. **Deliver** the title and the body, each in its own fenced block; give the body's fence four backticks, since `### Flow` has its own fence. The block marks where the description starts and ends, and copies exactly. To open or update the PR, write the body to a file and pass the file (`gh pr create --body-file`, `gh pr edit --body-file`), so the shell does not change backticks or line breaks.
 
 ## Shape
@@ -143,7 +143,11 @@ Which behaviors the tests cover (named by behavior, not "added tests"), where it
 
 ## Wording
 
-Technical, plain words. Describe systems with the operation's verb, never a person's: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never "asks", "knows", "wants", "answers", "sees", "lets". No metaphors, coined labels or vague qualities ("robust", "seamless", "properly"). No conversational phrasing ("whatever its timestamp", "however many"): state the exact condition ("even when its rows fall outside the time range"). Write short, natural sentences, one idea each, with plain verb forms: "v4 replaces v2", never "v4 is to replace v2". Split a sentence that carries two ideas.
+- **Active voice with the component, function or PR as the subject:** "Validates the request before looking up files", "Skips days whose files fail to list" (never "The request is validated", "Days are left out").
+- **Avoid "may":** "may" blurs permission and possibility. Use "can" for capability or allowance, a noun phrase for limits ("10 s deadline"), or state the exact condition.
+- **Operation verbs and familiar words:** use the terms the code and API already use, and the operation's verb: a client sends a request; a service returns rows, stores a value, requires a field, refuses a request. Never a person's verb ("asks", "knows", "wants", "answers", "sees", "lets").
+- **Concrete, durable statements:** no metaphors, coined labels or vague qualities ("robust", "seamless", "properly"), no conversational phrasing ("whatever its timestamp", "however many"), no temporary status filler ("for now") or unguaranteed claims ("always set"). State the exact condition ("even when its rows fall outside the time range").
+- **Short, natural sentences:** one idea per sentence, plain verb forms ("v4 replaces v2", never "v4 is to replace v2"). Split a sentence that carries two ideas.
 
 ## Never
 

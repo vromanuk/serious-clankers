@@ -72,17 +72,17 @@ Also:
 - Fail bar: if a caption could be swapped for “best practice” with no loss of
   meaning, rewrite it until the need is visible.
 
-### Separate what is forced from what was chosen
+### Separate constraints from design choices
 
-The most useful thing an explanation can do is say which parts of a design *had*
-to be that way and which were judgement calls.
+The most useful thing an explanation can do is separate the limits any solution
+*had* to obey from the trade-offs the authors picked inside those limits.
 
-- **Forced** — follows necessarily from a constraint. *“Once values are
-  compressed they are variable length, so a position can no longer be computed —
-  an index becomes unavoidable.”*
-- **Chosen** — defensible, could have gone the other way; usually about scope,
-  risk or cost. *“It could average old data during a merge. It deliberately
-  doesn’t, to stay small and dependable.”*
+- **Constraints** — bounds set by the environment, format, or physics. *“Once
+  values are compressed they are variable length, so a position can no longer be
+  computed — an index becomes unavoidable.”*
+- **Design choices** — defensible trade-offs that could have gone the other way,
+  usually about scope, risk, or cost. *“It could average old data during a merge.
+  It deliberately doesn’t, to stay small and dependable.”*
 
 Blur the two and arbitrary decisions look like laws of nature, which hides where
 the reader’s own situation might justify a different answer.
@@ -150,8 +150,8 @@ alone doesn’t tell a coherent story, the models are buried inside the mechanis
 
 ### 2. Derive it — don’t announce it
 
-When a design would look arbitrary if simply stated, **start from the naive thing
-the reader would do and fix one problem at a time** until the real design falls
+When a design would look arbitrary if simply stated, **start from the simplest version
+the reader would write first and fix one problem at a time** until the real design falls
 out. Then name what was built: “you have just invented X.”
 
 Each step says: what we gained, what is still broken, what that forces next. The
@@ -185,7 +185,7 @@ or two sentences), table of contents, then these sections **in order**:
 2. **Why it exists**  
    The real need and the failure mode without it. Concrete situation, not abstract fear.  
    End with the first-thinking-principles link: constraints → why this shape of
-   solution appears, and which parts of it were forced versus chosen.
+   solution appears, and which parts follow from constraints versus design choices.
 
 3. **Intuition**  
    The **core idea** before full detail. Essence only.  
@@ -540,11 +540,11 @@ the user asks.
 - Open any section with syntax, config, a file layout, byte diagrams or code
   before the reader knows what the thing is and why it exists.
 - Assert a design you could have derived. If it looks arbitrary stated flat,
-  build it up from the naive version instead.
+  start from the simplest version and show what breaks.
 - Satisfy “whole picture first” once at the top and then dive straight into
   mechanism in every section after it.
 - Recite “best practice” without when it helps and when it fails.
-- Present a judgement call as if it were forced by physics, or a hard constraint
+- Present a design choice as if it were a hard constraint, or a hard constraint
   as if it were a preference.
 - Repeat a vendor’s benchmark as though it were a measured property of the world.
 - Implement a full solution when they asked to understand.

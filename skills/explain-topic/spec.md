@@ -25,7 +25,7 @@ The agent SHALL restate the real question in plain words and SHALL clarify depth
 
 The agent SHALL derive the explanation from need and constraints before listing features or APIs. The agent SHALL apply need → constraints → mechanism (and “what you would drop if the need were smaller”) to every major section, figure, signature, and example — not only the “Why it exists” section. Slogan-only captions without a visible need SHALL be rewritten.
 
-The agent SHALL distinguish design choices that are **forced** by a constraint from those that were **chosen**, and SHALL NOT present a judgement call as if it were necessary. Where several traits share a cause, the agent SHALL show the consequence chain from the root fact rather than listing the traits. The agent SHALL name the assumption each mechanism depends on and when it stops holding. The agent SHALL mark every figure as fixed-by-format, measured-and-published, or vendor-claim/own-inference, and SHALL NOT repeat a vendor benchmark as a measured property.
+The agent SHALL distinguish **constraints** (bounds dictated by the environment, format, or problem) from **design choices** (trade-offs the authors picked inside those bounds), and SHALL NOT present a judgement call as if it were necessary. Where several traits share a cause, the agent SHALL show the consequence chain from the root fact rather than listing the traits. The agent SHALL name the assumption each mechanism depends on and when it stops holding. The agent SHALL mark every figure as fixed-by-format, measured-and-published, or vendor-claim/own-inference, and SHALL NOT repeat a vendor benchmark as a measured property.
 
 ### Behavior: Model before mechanism in every section
 
@@ -33,7 +33,7 @@ The agent SHALL open every section that explains something with a plain-language
 
 ### Behavior: Derive rather than assert
 
-Where a design would look arbitrary if stated flat, the agent SHALL build it up from the naive approach, fixing one problem at a time, and SHALL name the result once derived. Each step SHALL state what was gained, what remains broken, and what that forces next.
+Where a design would look arbitrary if stated flat, the agent SHALL start from the simplest version, fix one problem at a time, and name the result once derived. Each step SHALL state what was gained, what still breaks, and what that requires next.
 
 ### Behavior: Required section order
 

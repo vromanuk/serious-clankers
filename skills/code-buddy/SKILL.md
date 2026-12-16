@@ -5,7 +5,7 @@ description: >
   pair on design and code, or understand a system deeply while designing and building it. Skip for one-line
   fixes, renames, formatting, pure concept explanations (use explain-topic), or reviewing existing code alone
   (use skeptic).
-spec_hash: ed70fc6a8a7f
+spec_hash: b7da6f19f087
 ---
 
 # Code buddy
@@ -29,7 +29,7 @@ Three rules hold throughout:
 
 ```text
 PASS 1 (Intuition & High-Level Design — zero production code)
-  1. Orient (Mission + Existing System C4, Sequence & Runtime Constraints)
+  1. Orient (Mission + Existing System C4 Context & Container, Sequence & Runtime Constraints)
   2. Event-Driven Scenarios (Happy Path + Domain Grouping + Failure Cases)
   3. Target Design & Public Contract (Naive → Real, Forced vs Chosen, C4, Sequences, Signatures)
           │
@@ -45,14 +45,16 @@ PASS 2 (Implementation Details & Live Build)
 1. `references/first-principles-and-prose.md`: first-thinking checklist (Need → Constraints → Forced vs Chosen →
    Consequence chain → Assumption that could be false), deriving designs from naive → real, and technical prose
    rules (standard technical terms, active voice, operation verbs, no "may") + exemplars.
-2. `references/ddd-event-modeling.md`: EventStorming color+tag legend, *"always? immediately?"* rule probes,
-   6-source failure derivation table, domain coupling check, and Light Mode for stateless/pure tasks.
+2. `references/ddd-event-modeling.md`: EventStorming vocabulary mapped onto sequence-diagram elements, *"always?
+   immediately?"* rule probes, 6-source failure derivation table, domain coupling check, and Light Mode for
+   stateless/pure tasks.
 3. `references/decision-triggers.md`: full stop-trigger list, Open/Settled Decision Card contract (`Worse when`,
    mini-diagrams), and cadence rules.
 4. `references/writing-with-skeptic.md`: which `skeptic-*` stages to load per piece (skeptic stays the single
    source of engineering rules).
-5. `references/html-visual-kit.md`: copy-paste HTML patterns for every workbench slot and pre-reload checklist.
-6. `templates/workbench-starter.html`: starter HTML file — copy via shell `cp`, never read all 1,400+ lines into
+5. `references/html-visual-kit.md`: copy-paste HTML patterns for the workbench slots, the sequence-diagram and
+   scenario-card rules, and the pre-reload checklist.
+6. `templates/workbench-starter.html`: starter HTML file — copy via shell `cp`, never read all 1,300+ lines into
    context.
 
 ## Starting a session
@@ -80,12 +82,10 @@ Load `references/first-principles-and-prose.md` and `references/html-visual-kit.
 
 - **Mission & Scope:** Plain-word real need, who uses it, in scope, out of scope. Separate **Verified from code**
   from **`Assumed`** (visibly badged).
-- **Existing System C4 Diagram & Current Sequence (`html-visual-kit.md` § 2–3):** Inline SVG C4 Container/Component
-  diagram following `c4model.com` (callers → dashed container/system boundary with internal components → external
-  systems; each box shows name, `[Type · Tech]`, responsibility, and state; unidirectional arrows directly between
-  boxes with intent and inter-container protocol), paired with an inline SVG UML sequence diagram (vertical
-  lifelines, directional calls/returns, self-call loops, concrete sample payloads — or a 4-column flow table for
-  linear pipelines).
+- **Existing System C4 Diagrams & Current Sequence (`html-visual-kit.md` § 2–3):** inline SVG C4 diagrams at the
+  System Context and Container levels, plus a Component diagram for the container the change touches, paired with
+  an inline SVG UML sequence diagram of the current flow (or a 4-column flow table for linear pipelines), all with
+  concrete sample values.
 - **Physical & Runtime Constraints:** Verified limits from the codebase/runtime that constrain the design (memory
   caps, threading/async executors, durability invariants, external rate limits or timeouts).
 
@@ -93,14 +93,15 @@ Stop and ask the user to confirm scope and any `Assumed` items before modeling n
 
 ### Section 3: Event-Driven Scenarios (Happy & Failure Cases)
 
-Load `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (§ 4). Populate `<!-- SLOT:SCENARIOS -->`:
+Load `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (§ 3–4). Populate `<!-- SLOT:SCENARIOS -->`:
 
-- Follow the EventStorming workflow and 6-source failure derivation table in `ddd-event-modeling.md`:
-  - **Happy Path** horizontal lane with concrete sample values on every node and *"always? immediately?"* probes on
-    every `RULE`.
+- Model with the EventStorming workflow and 6-source failure derivation table in `ddd-event-modeling.md`, and draw
+  every scenario as a UML sequence diagram (`html-visual-kit.md` § 3):
+  - **Happy Path:** one sequence diagram with a concrete payload on every message and *"always? immediately?"*
+    probes on every rule.
   - **Domain Grouping** card showing each area's purpose, owned data, and cross-area arrows.
-  - **Failure & Edge-Case Cards** (`Proposed` until agreed), each with Cause, divergent mini-flow, Invariant
-    protected, and Given/When/Then example, plus an **Explicitly Not Handled** callout.
+  - **Failure & Edge-Case Cards** (`Proposed` until agreed), covered without one diagram per state (coverage rule
+    in `html-visual-kit.md` § 4), plus an **Explicitly Not Handled** callout.
   - **Light Mode** table when the task is pure/stateless (state in one line why Light Mode fits).
 
 Wait for the user to confirm or adjust the scenarios. Flip agreed cards from `proposed` to `agreed` (topbar
@@ -113,9 +114,8 @@ Load the mapped `skeptic-*` stages for Public API (`references/writing-with-skep
 
 - **Why this shape (Naive → Real, Forced vs Chosen):** Derive the target boundary from the naive approach (what
   breaks, what that forces) and separate **Forced by constraints** from **Chosen (open to trade-offs)**.
-- **Target C4 Diagram & Sequences (`html-visual-kit.md` § 2–3):** Updated C4 container/component inline SVG
-  showing new boundaries, ownership, and unidirectional protocol-labeled arrows, plus target happy + key
-  failure-recovery UML sequence SVGs with sample payloads.
+- **Target C4 Diagrams & Sequences (`html-visual-kit.md` § 2–3):** the C4 levels the change alters, redrawn with new
+  and modified elements marked, plus target happy + key failure-recovery UML sequence SVGs with sample payloads.
 - **Public Contract:** Black-box In / Out / Caller-Visible Failures table (`html-visual-kit.md` § 5) followed by
   language signatures (zero function bodies) derived strictly from agreed scenarios.
 - Surface any caller-visible API fork in **Section 5** as an expanded Open Decision card (`decision-triggers.md`).
@@ -214,7 +214,7 @@ If you notice yourself thinking any of the following, **stop**, update the HTML 
 ## Do not
 
 - Write production code during Pass 1 or commit/push unless the user asks
-- Read all 1,400+ lines of `templates/workbench-starter.html` into context when `cp` clones it in one command
+- Read all 1,300+ lines of `templates/workbench-starter.html` into context when `cp` clones it in one command
 - Dump long ASCII diagrams or multi-paragraph prose into the terminal when it belongs on the HTML workbench
 - Create separate Obsidian notes, `behavior.md`, or `build-plan.md` files
 - Use Mermaid, external CDNs/fonts, or Play/Next animated diagram players in the HTML workbench

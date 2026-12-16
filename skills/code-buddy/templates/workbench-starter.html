@@ -29,35 +29,6 @@
       --purple: #6b46c1;
       --purple-soft: #f3efff;
 
-      /* EventStorming semantic tokens (always paired with explicit text tags) */
-      --es-actor-bg: #fff8db;
-      --es-actor-bd: #e6c656;
-      --es-actor-tx: #664d03;
-
-      --es-view-bg: #ebf9ef;
-      --es-view-bd: #7bc793;
-      --es-view-tx: #14532d;
-
-      --es-cmd-bg: #eaf3ff;
-      --es-cmd-bd: #7ab3f5;
-      --es-cmd-tx: #0a448c;
-
-      --es-event-bg: #fff1e6;
-      --es-event-bd: #f0a86b;
-      --es-event-tx: #7c3406;
-
-      --es-rule-bg: #f4effe;
-      --es-rule-bd: #b79ced;
-      --es-rule-tx: #4c2889;
-
-      --es-ext-bg: #fceef5;
-      --es-ext-bd: #e296bc;
-      --es-ext-tx: #7b1e4d;
-
-      --es-risk-bg: #fdecec;
-      --es-risk-bd: #e68282;
-      --es-risk-tx: #8c1d1d;
-
       /* Typography (Apple HIG / News reading scale) */
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
       --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -651,7 +622,7 @@
     .c4-node.is-existing { border-color: var(--line-strong); }
     .c4-node.is-modified { border-color: var(--accent); background: #f8fbff; }
     .c4-node.is-new { border-color: var(--good); background: #f6fcf8; }
-    .c4-node.is-external { border-style: dashed; border-color: var(--es-ext-bd); background: var(--es-ext-bg); }
+    .c4-node.is-external { border-style: dashed; border-color: #e296bc; background: #fceef5; }
     .c4-node-head {
       display: flex;
       align-items: center;
@@ -697,84 +668,6 @@
       height: auto;
       margin: 0 auto;
     }
-
-    /* EventStorming Legend & Horizontal Timeline */
-    .es-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 12px 14px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      margin-bottom: 16px;
-    }
-    .es-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid transparent;
-    }
-
-    .es-lane-wrap {
-      overflow-x: auto;
-      padding-bottom: 6px;
-    }
-    .es-lane {
-      display: flex;
-      align-items: stretch;
-      gap: 10px;
-      min-width: max-content;
-      padding: 4px 2px;
-    }
-    .es-node {
-      width: 172px;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid transparent;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-    .es-tag {
-      font-size: 10px;
-      font-weight: 750;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      opacity: 0.85;
-    }
-    .es-name { font-size: 14px; font-weight: 650; line-height: 1.3; }
-    .es-sample {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      opacity: 0.85;
-      margin-top: auto;
-      padding-top: 4px;
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
-      word-break: break-word;
-    }
-    .es-arrow {
-      display: flex;
-      align-items: center;
-      color: var(--muted);
-      font-size: 18px;
-      font-weight: 600;
-      flex-shrink: 0;
-      user-select: none;
-    }
-
-    .es-actor { background: var(--es-actor-bg); border-color: var(--es-actor-bd); color: var(--es-actor-tx); }
-    .es-view  { background: var(--es-view-bg);  border-color: var(--es-view-bd);  color: var(--es-view-tx); }
-    .es-cmd   { background: var(--es-cmd-bg);   border-color: var(--es-cmd-bd);   color: var(--es-cmd-tx); }
-    .es-event { background: var(--es-event-bg); border-color: var(--es-event-bd); color: var(--es-event-tx); }
-    .es-rule  { background: var(--es-rule-bg);  border-color: var(--es-rule-bd);  color: var(--es-rule-tx); }
-    .es-ext   { background: var(--es-ext-bg);   border-color: var(--es-ext-bd);   color: var(--es-ext-tx); }
-    .es-risk  { background: var(--es-risk-bg);  border-color: var(--es-risk-bd);  color: var(--es-risk-tx); }
 
     /* Scenario Filter Bar */
     .filter-bar {
@@ -1126,12 +1019,12 @@
         </summary>
         <div class="section-body">
           <!-- SLOT:SYSTEM_MAP -->
-          <p>Populate with a C4 component diagram (inline SVG: callers, dashed system boundary with internal components, external systems, and directed labeled arrows) and a UML sequence diagram (inline SVG with lifelines, directional arrows, self-calls, and dashed returns — or a 4-column flow table for linear pipelines) using concrete sample values.</p>
+          <p>Populate with C4 diagrams at the System Context and Container levels (plus a Component diagram for the container the change touches), a UML sequence diagram of the current flow (or a 4-column flow table for linear pipelines), and the physical and runtime constraints, all with concrete sample values (rules: <code>references/html-visual-kit.md</code> § 1–3).</p>
           <!-- /SLOT:SYSTEM_MAP -->
         </div>
       </details>
 
-      <!-- 3. EVENT-DRIVEN SCENARIOS (DDD / EVENTSTORMING) -->
+      <!-- 3. EVENT-DRIVEN SCENARIOS (SEQUENCE DIAGRAMS) -->
       <details class="section-card" id="scenarios" open>
         <summary>
           <div class="section-heading">
@@ -1141,15 +1034,6 @@
           <span class="section-chevron">▸</span>
         </summary>
         <div class="section-body">
-          <div class="es-legend" aria-label="Event diagram legend">
-            <span class="es-chip es-actor">ACTOR · Who starts it</span>
-            <span class="es-chip es-view">VIEW · What they check</span>
-            <span class="es-chip es-cmd">COMMAND · Action asked</span>
-            <span class="es-chip es-event">EVENT · What happened</span>
-            <span class="es-chip es-rule">RULE · Whenever X → Y</span>
-            <span class="es-chip es-ext">EXTERNAL · Outside system</span>
-            <span class="es-chip es-risk">RISK · Failure / hotspot</span>
-          </div>
 
           <div class="filter-bar" role="group" aria-label="Filter scenarios">
             <button class="filter-pill is-active" type="button" data-filter="all">All</button>
@@ -1160,7 +1044,7 @@
           </div>
 
           <!-- SLOT:SCENARIOS -->
-          <p>Populate with: (1) Happy Path EventStorming horizontal lane with real sample values, (2) Domain Grouping diagram showing component boundaries and arrows between them, and (3) Collapsible Failure &amp; Edge-Case scenario cards derived from external calls, step gaps, rules, inputs, shared state, and time.</p>
+          <p>Populate with: (1) the happy path as one UML sequence diagram (inline SVG) with a concrete payload on every message, (2) the domain grouping diagram (component boundaries and the arrows between them), and (3) failure and edge-case cards drawn as sequence diagrams, covering every main state and outcome without one diagram per state (rules: <code>references/html-visual-kit.md</code> § 3–4).</p>
           <!-- /SLOT:SCENARIOS -->
         </div>
       </details>
@@ -1176,7 +1060,7 @@
         </summary>
         <div class="section-body">
           <!-- SLOT:TARGET_DESIGN -->
-          <p>Populate after scenarios are agreed: Target C4 component &amp; data-ownership map, rich sequence diagrams (happy + key failure recovery), and public API signatures derived from the agreed commands, events, and reads.</p>
+          <p>Populate after scenarios are agreed: the C4 levels the change alters (new and modified elements marked), target sequence diagrams (happy path and key failure recovery), and public API signatures derived from the agreed commands, events, and reads.</p>
           <!-- /SLOT:TARGET_DESIGN -->
         </div>
       </details>
@@ -1257,7 +1141,7 @@
           ".content h1, .content h2, .content h3, .content h4, " +
           ".content p, .content li, .content details.item-card > summary, " +
           ".content .callout, .content .gwt-v, .content td, " +
-          ".content .es-node, .content .c4-node, .content .diagram-svg, .content .option-flow, .content pre code"
+          ".content .c4-node, .content .diagram-svg, .content .option-flow, .content pre code"
         );
         const items = [];
         let uid = 0;

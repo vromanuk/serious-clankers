@@ -47,6 +47,7 @@ All inline SVG diagrams (C4 and Sequence) encode meaning along two orthogonal ax
 | Multi-instance unit (shards, pods, worker/thread pools, file sets) | Stacked rectangles: two offset copies behind the front box |
 | Database, object store, or local disk / trace directory | Vertical cylinder |
 | Queue or stream (Kafka topic, NATS subject) | Horizontal cylinder |
+| Configuration, boundary, or env source | Boundary lollipop (vertical bar connected to a circle) |
 | Person | Head and shoulders |
 | External system | Its kind's shape with a dashed amber outline (`#e2a83c`, `5 3`) |
 
@@ -159,7 +160,10 @@ Build every sequence SVG from these layers in order, using the shapes, state col
 5. **Steps, phases, and branches (one step every `40–60 px`):**
    - Plain bold monospace step numbers (`01`, `02`, …) in the left margin.
    - Horizontal or downward messages only (never upward): solid + filled arrowhead for synchronous calls, solid + color-matched open arrowhead for asynchronous sends (queue, event, spawned task), dashed + open arrowhead for replies, right-hand U-loop for self-calls.
-   - Operation + arguments (`11–12 px`) next to the arrow and a concrete monospace sample payload (`10–10.5 px`) below it; place a white backing rect behind **every** label or payload that crosses a lifeline. Draw a reply only when its value decides the next step; otherwise put the return on the call (`put_object(key): 200`).
+   - **Descriptive step labels with context (zero bare lines):** every arrow carries two lines that explain *what happens* and *with what context*:
+     - **Action label (`11–12 px`, above the arrow):** a clear verb phrase naming what the step does — including execution mode, cadence, or caller context when relevant (e.g. `Load Config`, `Gather Metrics (async)`, `Publish Event`, `Save Metrics`, `read Parquet row groups (httpfs)`, `encode_history(batch), polled by tonic`, `seal segment (every 60 s)`). Avoid bare protocol names (`HTTP`, `gRPC`), generic labels (`call`, `send`), or unlabeled arrows.
+     - **Context / sample payload (`10–10.5 px` monospace, below the arrow):** concrete sample data, timing, cadence, or runtime context (`MEAN · 1 d · 1 y`, `spawn_blocking`, `~50 ns each`, `DiskBuffer /tmp/dial9/{boot_id} · 1 GiB`).
+     - Place a white backing rect behind **every** label or context line that crosses a lifeline. Draw a reply only when its value decides the next step; otherwise put the return on the call (`put_object(key): 200`).
    - **Phase dividers:** full-width line with a centred label pill (`Serve and record`, `Analyse`) when a scenario moves into a new phase.
    - **Branches and repetition:** `alt` (guards in `[ ]`, operands split by dashed lines), `opt`, or `loop [attempt < 3]` frames nested at most one level; deeper logic gets its own diagram.
    - **Failures, recovery, and invariants:** `Risk` band and arrow for a diverging step; lost message (filled dot at arrow end, no receiving lifeline) when a reply never arrives; `New / recovery handling` band and arrows for handling; state invariants in curly braces beside the lifeline (`{committed offset ≤ last offset in S3}`).
@@ -420,5 +424,5 @@ Use in **Section 7** once all build steps finish.
 - [ ] Every inferred item is visibly badged `Assumed`.
 - [ ] Section 2 has System Context and Container C4 diagrams (plus Component for the touched container), and Section 4 redraws altered levels. Every C4 diagram follows § 2: caption with level/scope and legend, dashed boundary, element name + `[Type · Tech]` + responsibility, unidirectional orthogonal arrows (no diagonals) with intent and inter-container protocol.
 - [ ] Every C4 and Sequence diagram follows [Visual vocabulary](#visual-vocabulary-shapes-and-colors): shape encodes component kind consistently across diagrams, semantic state colors mark `Existing`/`Modified`/`New`/`Risk`/`External`, and `<marker>` IDs are unique per SVG with stroke-matched arrowheads (including open async markers).
-- [ ] Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, white backing behind every label or payload crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
+- [ ] Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, descriptive verb-phrase step labels with concrete context/payloads (zero bare arrows or bare protocol names), white backing behind every label crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
 - [ ] Prose follows `references/first-principles-and-prose.md` (literal technical prose).

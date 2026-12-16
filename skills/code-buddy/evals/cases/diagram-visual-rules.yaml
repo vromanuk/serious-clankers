@@ -65,6 +65,7 @@ checks:
       the worker pool, cylinder for local disk/S3, horizontal cylinder or external dashed outline for Kafka/S3);
       (2) sequence diagrams group lifelines into distinct paired tinted lanes with matching header ink,
       lane-matched dashed lifelines, and contrasting white/lighter participant boxes; (3) semantic state colors
-      distinguish existing, new/handling, diverging/risk, and external parts; and (4) message labels crossing
-      lifelines sit on white backing with concrete sample values.
+      distinguish existing, new/handling, diverging/risk, and external parts; and (4) every step arrow carries a
+      descriptive verb-phrase action label plus concrete sample data or runtime context (zero bare lines or bare
+      protocol names), with white backing wherever text crosses a lifeline.
 timeout: 300

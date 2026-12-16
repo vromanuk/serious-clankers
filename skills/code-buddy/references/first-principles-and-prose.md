@@ -30,8 +30,9 @@ Every non-trivial design claim, boundary, API signature, and option card must su
    - **Design choices** are judgment calls the team can pick differently inside those constraints, trading off scope, risk, or ergonomics (*"We cap backoff at 30s and stop the partition after 5 minutes; we could instead drop the batch and alert"*).
    - Keeping constraints and design choices visibly apart tells the user which bounds must be respected and which trade-offs are open to debate.
 
-3. **Follow the consequence chain from one root fact.**
-   When several requirements share one root cause, show the chain instead of a flat bullet list:
+3. **Follow the consequence chain from one root fact (draw it visually).**
+   When several requirements share one root cause, show the chain visually as a compact horizontal flow
+   (`root fact → effect → effect → design requirement`) rather than repeating a causal paragraph across sections:
 
    > `librdkafka` buffers unacknowledged records in process memory → a slow broker lets memory grow unbounded →
    > the kernel OOM-kills the pod → sends must reserve bytes before enqueueing → waiting sends must release
@@ -82,19 +83,12 @@ sends) before reaching for metaphors. When an analogy helps, verify it and state
 
 ## Where this applies in Pass 1 and Pass 2
 
-- **Section 2 (Existing System):** Add a **Physical & Runtime Constraints** block alongside the C4 map and
-  current sequence diagram (verified memory limits, threading/async executors, durability invariants, external
-  rate limits or timeouts) so constraints are visible before designing new behavior.
-- **Section 4 (Target Design & Public Contract):** Open with a short **Why this design (Constraints & Design
-  Choices)** block before the Target C4 map and signatures. Start from the simplest version, show what breaks, and
-  show why the component boundary and public types are shaped this way.
-- **Section 5 (Implementation Decisions):** Open every decision card with first-principles framing (constraint →
-  what breaks), a concrete toy example, and include **`Worse when`** on every option card plus a small flow or
-  ownership diagram whenever options differ in state, ownership, or execution thread.
-- **Section 6 (Live Build Tracker):** Open each step card with **"Where we are"** (one compact flow line
-  marking the piece being built inside the agreed architecture) and follow the focused code snippet with
-  technical **"How it works"** bullets that explain non-obvious invariants (ownership, cancellation, locking,
-  overflow guards, why a library primitive is used this way) while skipping obvious boilerplate.
+Keep one home per list — never repeat Section 2's constraints in Section 4 or Section 5's decision queue inside Section 4:
+
+- **Section 2 (Existing System):** Own the **Constraints & Open Questions** block alongside the C4 maps and current sequence diagram (verified memory limits, threading/async executors, durability invariants, external rate limits or timeouts), plus a visual consequence chain when one root constraint drives multiple downstream requirements.
+- **Section 4 (Target Design & Public Contract):** Open with a compact **Why this design** table (`Simplest version | What breaks (verified) | What it requires`) ahead of the Target C4 map and signatures, linking each open trade-off directly to Section 5.
+- **Section 5 (Implementation Decisions):** Own the **Decision Queue** and each visual-first Decision Card (recommendation first, compact constraint/chain + toy example, mini-SVG ownership comparison, compact Trade-off Matrix with **`Worse when`** and `Change later`, and collapsed Skeptic audit footer).
+- **Section 6 (Live Build Tracker):** Open each step card with **"Where we are"** (one compact flow line marking the piece being built inside the agreed architecture) and follow the focused code snippet with technical **"How it works"** bullets that explain non-obvious invariants (ownership, cancellation, locking, overflow guards, why a library primitive is used this way) while skipping obvious boilerplate.
 
 ---
 

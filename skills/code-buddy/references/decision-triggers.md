@@ -33,21 +33,21 @@ inside the step's Build Tracker card so nothing lands silently.
 
 ## Decision Card contract (HTML + thin terminal)
 
-### On the HTML page (Section 5 — expanded `is-open-decision` card)
+### On the HTML page (Section 5 — Decision Queue + expanded `is-open-decision` card)
 
-1. **First principles (2–3 sentences):** Constraint → what breaks without handling it → what is fixed by constraints vs. open as a design choice
-   (`references/first-principles-and-prose.md`).
-2. **Concrete toy example:** Small real values illustrating the problem.
-3. **Skeptic rules that apply:** Load the mapped stages from `references/writing-with-skeptic.md` first and cite
-   the rules shaping the options.
-4. **Side-by-side Option Cards (A / B / C, recommended first):** Each card includes:
-   - What it does, plus a `.option-flow` mini-diagram whenever options differ in ownership, state, or execution thread
-   - **Pros & Cons**
-   - **Worse when:** the concrete condition or false assumption under which this option degrades or breaks
-   - **Skeptic:** which loaded rule it meets or breaks
+When several decisions are lined up, place a compact **Decision Queue** table (`# | Decision | Status`) at the top of
+Section 5 so open choices live in one place rather than scattering across earlier sections. Inside each open decision
+card, lead visually and avoid walls of prose:
+
+1. **Recommendation first (1–2 sentences):** State the recommended option and the single deciding factor right at the top of the card.
+2. **Constraint & concrete toy example:** 2–3 tight sentences (or a compact horizontal consequence chain) naming the constraint and what breaks without handling it (`references/first-principles-and-prose.md`), plus small real sample inputs/outputs (a 2-row comparison table when outputs differ).
+3. **Visual ownership/flow comparison:** Include a compact side-by-side inline SVG showing how boundaries, ownership, or execution threads differ across options (use `.option-flow` chips only for trivial linear calls).
+4. **Compact Trade-off Matrix (A / B / C, recommended first):** Compare only real alternatives (omit fake *"do nothing"* options) across scannable rows with 3–8 word cells:
+   - What changes & who owns what
+   - Key domain trade-off rows
+   - **Worse when:** the concrete condition or false assumption under which each option degrades or breaks
    - **Change later:** easy (private, one place) vs costly (public API, wire/storage format)
-   - Only real alternatives (omit fake *"do nothing"* options)
-5. **Clear recommendation** explaining why the winner beats the alternatives.
+5. **Collapsed Skeptic audit footer:** Load the mapped stages from `references/writing-with-skeptic.md` first and place the rule-by-rule check (which loaded rule each option meets or breaks) inside a closed nested `<details>` footer (*"Skeptic rules checked"*) so citations stay auditable without blocking the reader ahead of the options.
 
 ### In the terminal (3–5 lines)
 
@@ -63,7 +63,7 @@ Pick A, B, or tell me what to change.
 
 ### After the user decides
 
-1. Switch `is-open-decision` → `is-settled` and remove `open` (topbar `Decisions` pill updates automatically).
+1. Switch `is-open-decision` → `is-settled`, remove `open`, and refresh the **Needs Your Input** strip.
 2. Put the final choice and one-line reason in `<summary>` (e.g., `Buffer backpressure → tokio Semaphore — fair waiting & cancel safety built in`).
 3. Mark the winning `.option-card` with `is-chosen`.
 

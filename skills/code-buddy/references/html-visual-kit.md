@@ -4,12 +4,12 @@
 
 - [Design rules](#design-rules)
 - [Visual vocabulary (shapes and colors)](#visual-vocabulary-shapes-and-colors)
-- [1. Constraints & Design Choices](#1-constraints--design-choices)
+- [1. Constraints, Consequence Chains & Why This Design](#1-constraints-consequence-chains--why-this-design)
 - [2. C4 Diagrams (System Context, Container, Component)](#2-c4-diagrams-system-context-container-component)
 - [3. Sequence Diagram (UML Lifelines vs. Flow Table)](#3-sequence-diagram-uml-lifelines-vs-flow-table)
 - [4. Scenario Cards: Happy Path, Domain Grouping & Failure Cases](#4-scenario-cards-happy-path-domain-grouping--failure-cases)
 - [5. Public Contract Black-Box Table](#5-public-contract-black-box-table)
-- [6. Collapsible Decision Card (Open & Settled)](#6-collapsible-decision-card-open--settled)
+- [6. Visual-First Decision Card (Open & Settled)](#6-visual-first-decision-card-open--settled)
 - [7. Live Build Tracker Step Card](#7-live-build-tracker-step-card)
 - [8. Verification (Scenario Coverage Matrix & Skeptic Review)](#8-verification-scenario-coverage-matrix--skeptic-review)
 - [Validation checklist](#validation-checklist)
@@ -24,15 +24,18 @@ a class exists, and never pull external fonts, scripts, or Mermaid.
 ## Design rules
 
 - **Quiet Neutral Technical readability:** soft warm-neutral canvas (`#f7f6f3`), crisp white content surfaces (`#ffffff`), charcoal ink (`#1d1d1f` / `#424245`), quiet `1px` hairline borders, flat cards without heavy drop shadows, and a single calm accent (`#0066cc`).
-- **Typography:** `17px` `SF Pro` system sans (`-apple-system`), `1.58` line height, `65ch` prose measure (diagrams, tables, and option grids expand wider), regular (`400`) body and semibold (`600`) headings without thin/ultralight weights, tabular numerals in tables, and `SF Mono` (`ui-monospace`) for code and payloads.
+- **Safari-Reader deference (content leads, chrome recedes):**
+  - Omit cluttered sticky dashboard topbars, repeated pass steppers, and Pass 1 / Pass 2 divider banners; keep one quiet status line in the Hero (`Pass 1 · Design · N open · M assumed`).
+  - Render top-level sections as clean typographic `<h2>` headings with generous whitespace and hairline rules on one continuous reading sheet; reserve card boxes for collapsible Scenario, Decision, and Step items and `.diagram-frame` containers.
+  - Omit unpopulated Pass 2 sections (Build Tracker, Verification) from the rendered page body during Pass 1, showing them once Pass 2 starts.
+  - Give the left sidebar sub-navigation listing individual scenario titles, decisions, and build steps with quiet status dots, plus unobtrusive Reader controls in the sidebar footer (Focus mode hiding the sidebar, `A− / A+` text size, and Light / Warm Paper / Dark theme toggle).
+- **Needs Your Input strip:** place one compact action strip directly below the Hero linking directly to every `Assumed` item and `Open` decision currently waiting on the user so nothing is scattered across sections.
+- **Typography:** `17px` `SF Pro` system sans (`-apple-system`), `1.58` line height, `65ch` prose measure (diagrams, matrices, and option grids expand up to `1040px`), regular (`400`) body and semibold (`600`) headings without thin/ultralight weights, tabular numerals in tables, and `SF Mono` (`ui-monospace`) for code and payloads.
 - **Color discipline:** reserve color for interactive focus, status badges, and semantic diagram lanes/states so diagrams stand out on a calm neutral stage.
-- **Static and readable at a glance:** No Play/Next animation players. Every diagram communicates its whole story
-  without clicking through frames.
-- **Concrete example data everywhere:** Put real sample values (`order=#42`, `partition=3, offset=120`, `400 B`)
-  directly on nodes and sequence arrows.
-- **Collapsible density:** Keep open decisions and the active build step expanded (`open`). Collapse settled
-  decisions, completed build steps, and agreed scenarios so the page stays calm as the session grows.
-- **Code blocks:** Always `<pre><code>...</code></pre>` with `<`, `>`, `&` escaped. Preserve newlines.
+- **Static and readable at a glance:** No Play/Next animation players. Every diagram communicates its whole story without clicking through frames.
+- **Concrete example data everywhere:** Put real sample values (`order=#42`, `partition=3, offset=120`, `400 B`) directly on nodes, matrices, and sequence arrows.
+- **Collapsible density:** Keep the active open decision, the active build step, and only the Happy Path plus newly added unreviewed scenarios expanded (`open`). Collapse settled decisions, completed build steps, agreed scenarios, and secondary failure cards so the page stays calm as the session grows.
+- **Code blocks with offline syntax highlighting:** Always `<pre><code class="lang-<language>">...</code></pre>` (e.g. `lang-rust`, `lang-sql`, `lang-bash`, `lang-yaml`, `lang-json`, `lang-ts`, `lang-py`) with `<`, `>`, `&` escaped and newlines preserved. Never leave multi-line code snippets as plain monochrome text — highlight keywords, types, comments, strings, macros/attributes, and numbers offline via the starter template's inline tokenizer (zero CDNs or external libraries).
 
 ---
 
@@ -84,14 +87,13 @@ Every distinct container, process, storage zone, actor group, or external system
 
 ---
 
-## 1. Constraints & Design Choices
+## 1. Constraints, Consequence Chains & Why This Design
 
-Use in **Section 2** (verified runtime/codebase constraints alongside **Open questions**) and **Section 4** (opening
-**Why this design** ahead of the Target C4 map and public signatures):
+Avoid repeating constraints or decision lists across sections:
 
-- Wrap the two columns in `.constraint-grid` containing two `.constraint-card` boxes:
-  - `.constraint-card.is-constraint` — `<h4>Constraints</h4>` listing fixed OS, runtime, protocol, or codebase limits with concrete numbers.
-  - `.constraint-card.is-choice` — `<h4>Open questions</h4>` (Section 2) or `<h4>Design choices</h4>` (Section 4), tagging unsettled items with `.badge.badge-proposed`.
+- **Section 2 (Existing System):** use `.constraint-grid` with `.constraint-card.is-constraint` (`<h4>Constraints</h4>`, fixed OS/runtime/protocol/codebase limits with concrete numbers) and `.constraint-card.is-choice` (`<h4>Open questions</h4>`, tagging unsettled items with `.badge.badge-proposed`).
+- **Consequence chain visual:** whenever one root constraint drives multiple downstream requirements, render a compact horizontal chain (`root fact → effect → effect → design requirement`) as a small inline SVG or styled strip, replacing repeated causal prose across sections.
+- **Section 4 (Target Design):** open with **Why this design** as a 3-column `.data-table` (`Simplest version | What breaks (verified) | What it requires`) linking each open trade-off directly to its Section 5 decision without duplicating Section 2's constraints or Section 5's queue.
 
 ---
 
@@ -159,26 +161,27 @@ Sources: Scott Ambler, [UML Sequence Diagrams: Diagramming Guidelines](https://a
 
 Section 3 models behaviour with EventStorming (`ddd-event-modeling.md`) and draws every scenario as a sequence diagram (§ 3).
 
-### Scenario coverage: which diagrams to draw
+### Scenario coverage: overview first, details on click
 
 Cover every main state and outcome the derivation finds, without one diagram per state:
 
-- **Happy path:** one sequence diagram.
+- **Coverage table at the TOP of Section 3** (`.data-table`): place the map of all main states and outcomes *above* the scenario cards, with each row linking directly to its card (`href="#scenario-..."`) and showing the diagram, step/operand, and status badge. A row without a diagram belongs in the Explicitly Not Handled callout or is marked open.
+- **Happy path:** one sequence diagram (expanded `open` by default).
 - **Failures that diverge at the same step:** one shared diagram, one `alt` operand per case with its guard (`[200 OK]`, `[no reply in 5 s]`, `[403 Forbidden]`).
 - **A failure whose handling takes a different path:** its own card and diagram (for example, *partition revoked between the S3 write and the offset commit* skips the commit, which no other case does).
-- **Coverage table** (`.data-table`): one row per main state or outcome, with the diagram and step or operand that covers it and its status badge. A row without a diagram belongs in the Explicitly Not Handled callout or is not covered yet.
+- **Default collapse rule:** keep the Happy Path and any newly added unreviewed scenario card `open`; collapse agreed cards and secondary failure cards so readers scan the top coverage table and open the diagrams they want to inspect.
 
 ### Scenario card contract
 
 The template's script filters and counts scenario cards by these attributes, so every scenario card follows them:
 
-- A collapsible `details.item-card` with `data-scenario-tags` holding the kind (`happy` or `failure`) and the status (`proposed` or `agreed`); the topbar `Scenarios` count and the filter bar read these tags.
-- The summary shows a kind badge (`badge-agreed` "Happy Path" or `badge-failure` "Failure"), the scenario title, and a status badge (`badge-proposed` until agreed). A proposed card stays `open`; an agreed card loses `open`.
+- A collapsible `details.item-card` with a stable `id` (`#scenario-<slug>`) and `data-scenario-tags` holding the kind (`happy` or `failure`) and the status (`proposed` or `agreed`); the scenario count and filter bar read these tags.
+- The summary shows a kind badge (`badge-agreed` "Happy Path" or `badge-failure` "Failure"), the scenario title, and a status badge (`badge-proposed` until agreed).
 - The body holds the sequence diagram, then one `.gwt` Given/When/Then block per case (`.gwt-k` labels, `.gwt-v` values) with the diagram's sample values; each becomes a Pass 2 test.
 
 ### Domain grouping
 
-A `.c4-grid` of `.c4-node` cards, one per business-purpose area, each with its one-line role and the data it owns, followed by `.c4-edges` listing every arrow that crosses between areas with its call or outcome. The caption badge states the arrow count, and many arrows between two areas flag the split for discussion.
+Draw Domain Grouping as a small inline SVG showing each business-purpose area, the data it owns, and the cross-area arrow count (flagging high coupling for discussion). Skip a separate Domain Grouping card when the Component C4 SVG already depicts those exact boundaries and arrows.
 
 ### Explicitly Not Handled and Light Mode
 
@@ -198,15 +201,19 @@ Put concrete sample inputs (`key="p3/000120.parquet"`, `bytes (4.2 MiB)`), the s
 
 ---
 
-## 6. Collapsible Decision Card (Open & Settled)
+## 6. Visual-First Decision Card (Open & Settled)
 
-The topbar `Decisions` pill counts `#decisions details.item-card` and checks `.is-settled`, so follow this DOM contract:
+Place a compact **Decision Queue** table at the top of Section 5 when multiple decisions are lined up (`# | Decision | Status`) so decisions stay in one home instead of scattering across earlier sections. The decision counter reads `#decisions details.item-card` and checks `.is-settled`, so follow this DOM contract:
 
 - **Open state:** `details.item-card.is-open-decision` with `open` and a stable `id` (`#decision-<slug>`).
   - `<summary>` holds `.item-title-group` (`.badge.badge-active` "Open Decision" + `.item-title`) and `.item-summary-note` (recommended option).
-  - `.item-body` holds first-principles framing, concrete toy example, loaded `skeptic-*` rules, an `.option-grid` of `.option-card` entries (recommended card adds `.is-recommended`), and a `.callout` with `.callout-label` ("Recommendation").
-  - Each `.option-card` holds `.option-head` (`.option-title` + `.badge-active` / `.badge-muted`), an `.option-flow` strip (`.option-flow-box` + `.option-flow-arrow`) whenever options differ in ownership, state, or execution thread, and `.option-meta` bullets (`Pros`, `Cons`, `Worse when`, `Skeptic`, `Change later`).
-- **Settled state (after user decides):** swap `is-open-decision` → `is-settled`, remove `open`, change the summary badge to `.badge-agreed` ("Settled"), summarize the choice and one-line reason in `<summary>`, and mark the winning `.option-card` with `.is-chosen` (keep `.option-grid` intact).
+  - `.item-body` leads visually in this order (avoid walls of prose):
+    1. **Recommendation callout first** (`.callout` + `.callout-label` "Recommendation"): 1–2 sentences naming the winning option and the single deciding factor.
+    2. **Constraint & toy example:** 2–3 tight sentences (or a compact consequence chain) plus concrete sample inputs/outputs (a small 2-row comparison table when outputs differ).
+    3. **Visual ownership/flow comparison:** a compact side-by-side inline SVG showing how component boundaries, ownership, or execution threads differ between Option A and Option B (use `.option-flow` chips only for trivial linear calls).
+    4. **Compact Trade-off Matrix** (`.data-table`): one row per criterion (`What changes`, `Code owned`, key domain dimensions, **`Worse when`**, `Change later`) with crisp 3–8 word cells and color badges across columns (`Option A (Recommended) | Option B | …`) — replacing long side-by-side bullet essays.
+    5. **Collapsed Skeptic audit footer:** a closed nested `<details>` (*"Skeptic rules checked · N rules"*) listing the loaded `skeptic-*` stages and which each option meets or breaks, keeping citations auditable without interrupting the reader ahead of the options.
+- **Settled state (after user decides):** swap `is-open-decision` → `is-settled`, remove `open`, change the summary badge to `.badge-agreed` ("Settled"), summarize the choice and one-line reason in `<summary>`, and mark the winning option column/card with `.is-chosen`.
 
 ---
 
@@ -233,11 +240,13 @@ Use in **Section 7** once all build steps finish:
 ## Validation checklist
 
 - [ ] Every `<!-- SLOT:... -->` marker is still intact for future updates.
-- [ ] Topbar `Pass` pill (`#stat-pass`) and hero stepper match the current pass (Scenario, Decision, and Step counts plus the build progress bar auto-sync from DOM tags/classes on page load).
-- [ ] Every `<pre><code>` escapes `<`, `>`, `&` and keeps newlines.
+- [ ] Hero status line, sidebar counts, and **Needs Your Input** strip match every open `Assumed` item and open decision; unpopulated Pass 2 sections are omitted from the rendered body during Pass 1.
+- [ ] Earlier sections are updated in place when new evidence contradicts them (zero *"Correction to Section X"* patch callouts; zero duplicated constraint or decision lists across sections).
+- [ ] Every `<pre><code>` carries a `lang-<language>` class for offline syntax highlighting, escapes `<`, `>`, `&`, and keeps newlines.
 - [ ] No external URLs, CDNs, Mermaid, or ASCII main diagrams.
 - [ ] Every inferred item is visibly badged `Assumed`.
 - [ ] Section 2 has System Context and Container C4 diagrams (plus Component for the touched container), and Section 4 redraws altered levels. Every C4 diagram follows § 2: caption with level/scope and legend, dashed boundary, element name + `[Type · Tech]` + responsibility, unidirectional orthogonal arrows (no diagonals) with intent and inter-container protocol.
 - [ ] Every C4 and Sequence diagram follows [Visual vocabulary](#visual-vocabulary-shapes-and-colors): shape encodes component kind consistently across diagrams, semantic state colors mark `Existing`/`Modified`/`New`/`Risk`/`External`, and `<marker>` IDs are unique per SVG with stroke-matched arrowheads (including open async markers).
-- [ ] Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, descriptive verb-phrase step labels with concrete context/payloads (zero bare arrows or bare protocol names), white backing behind every label crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
+- [ ] Section 3 opens with the Scenario Coverage Table linking to every card below; only the Happy Path and newly added unreviewed cards start `open`. Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, descriptive verb-phrase step labels with concrete context/payloads (zero bare arrows or bare protocol names), white backing behind every label crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
+- [ ] Every Section 5 Decision Card leads with the Recommendation, includes a visual ownership/flow comparison and compact Trade-off Matrix (with `Worse when` and `Change later`), and keeps `Skeptic rules checked` in a collapsed footer.
 - [ ] Prose follows `references/first-principles-and-prose.md` (literal technical prose).

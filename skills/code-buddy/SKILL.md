@@ -5,7 +5,7 @@ description: >
   pair on design and code, compare architecture options in a visual design workbench, or understand a system
   deeply while designing and building it. Skip for one-line fixes, renames, formatting, pure concept
   explanations (use explain-topic), or reviewing existing code alone (use skeptic).
-spec_hash: 8ae049b9fa56
+spec_hash: e3940c515ad6
 ---
 
 # Code buddy
@@ -18,8 +18,9 @@ and acts as a steering channel.
 Three rules hold throughout:
 
 1. **HTML workbench is the single source of truth.** Clone `templates/workbench-starter.html` outside the repo at
-   session start, open it in the browser when practical, and update only the relevant `<!-- SLOT:... -->` sections
-   in place on every turn.
+   session start, open it in the browser when practical, and update the relevant `<!-- SLOT:... -->` sections in
+   place on every turn. When new verified evidence contradicts an earlier section, update that earlier section in
+   place instead of adding a later "Correction to Section X" patch.
 2. **Two passes: intuition first, code details second.** Agree on the existing system, runtime constraints,
    event-driven behavior (happy + failure cases), and target boundaries/API in **Pass 1** before debating
    internals or writing code in **Pass 2**.
@@ -55,7 +56,7 @@ PASS 2 (Implementation Details & Live Build)
 5. `references/html-visual-kit.md`: shared visual vocabulary (shapes by kind, semantic state colors, paired group
    lanes, orthogonal arrows), C4 and sequence diagram recipes, slot DOM class/attribute contracts, and the
    pre-reload validation checklist.
-6. `templates/workbench-starter.html`: starter HTML file — copy via shell `cp`, never read all 1,300+ lines into
+6. `templates/workbench-starter.html`: starter HTML file — copy via shell `cp`, never read the full template into
    context.
 
 ## Starting a session
@@ -78,16 +79,20 @@ PASS 2 (Implementation Details & Live Build)
 
 ### Section 1 & 2: Mission, Existing System & Runtime Constraints
 
-Load `references/first-principles-and-prose.md` and `references/html-visual-kit.md` (Visual vocabulary, § 1–3). Populate
-`<!-- SLOT:HERO -->`, `<!-- SLOT:MISSION -->`, and `<!-- SLOT:SYSTEM_MAP -->`:
+Load `references/first-principles-and-prose.md` and `references/html-visual-kit.md` (Design rules, Visual vocabulary,
+§ 1–3). Populate `<!-- SLOT:HERO -->`, `<!-- SLOT:MISSION -->`, and `<!-- SLOT:SYSTEM_MAP -->`, and omit unpopulated
+Pass 2 sections (Build Tracker, Verification) from the rendered body during Pass 1:
 
+- **Hero & Needs Your Input strip:** One quiet status line in the Hero (`Pass 1 · Design · N open · M assumed`) plus
+  a compact **Needs Your Input** action strip directly below the Hero linking to every open `Assumed` item and open
+  decision waiting on the user.
 - **Mission & Scope:** Plain-word real need, who uses it, in scope, out of scope. Separate **Verified from code**
   from **`Assumed`** (visibly badged).
 - **Existing System C4 Diagrams & Current Sequence (`html-visual-kit.md` Visual vocabulary, § 2–3):** System Context,
   Container, and touched Component C4 SVGs paired with a current-flow sequence SVG (or 4-column flow table for linear
   pipelines), with concrete sample values.
-- **Physical & Runtime Constraints:** Verified limits from the codebase/runtime that constrain the design (memory
-  caps, threading/async executors, durability invariants, external rate limits or timeouts).
+- **Constraints & Open Questions (`html-visual-kit.md` § 1):** Verified limits from the codebase/runtime alongside
+  open questions, plus a visual consequence chain when one root constraint drives multiple downstream requirements.
 
 Stop and ask the user to confirm scope and any `Assumed` items before modeling new behavior.
 
@@ -96,44 +101,48 @@ Stop and ask the user to confirm scope and any `Assumed` items before modeling n
 Load `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (Visual vocabulary, § 3–4). Populate `<!-- SLOT:SCENARIOS -->`:
 
 - Model with the EventStorming workflow and 6-source failure derivation table in `ddd-event-modeling.md`, and draw
-  every scenario using the § 3–4 sequence recipe and coverage rules:
-  - **Happy Path** sequence diagram with concrete payloads and *"always? immediately?"* rule probes.
-  - **Domain Grouping** card showing each area's purpose, owned data, and cross-area arrows.
-  - **Failure & Edge-Case Cards** (`Proposed` until agreed) + coverage table + **Explicitly Not Handled** callout
-    (or **Light Mode** table when stateless/pure, with a one-line rationale).
+  every scenario using the § 3–4 sequence recipe and overview-first layout:
+  - **Scenario Coverage Table at the TOP of Section 3** with jump links to every scenario card below.
+  - **Happy Path** sequence diagram (`open` by default) with concrete payloads and *"always? immediately?"* probes.
+  - **Failure & Edge-Case Cards** (`Proposed` until agreed; collapse secondary/agreed cards by default so readers
+    scan the coverage table first and expand details on demand) + **Explicitly Not Handled** callout (or **Light Mode**
+    table when stateless/pure, with a one-line rationale).
+  - **Domain Grouping** inline SVG only when boundaries differ from the Component C4 view.
 
-Wait for the user to confirm or adjust the scenarios. Flip agreed cards from `proposed` to `agreed` (topbar
-`Scenarios` pill syncs automatically).
+Wait for the user to confirm or adjust the scenarios. Flip agreed cards from `proposed` to `agreed` and refresh the
+**Needs Your Input** strip.
 
 ### Section 4: Target Design & Public Contract
 
 Load the mapped `skeptic-*` stages for Public API (`references/writing-with-skeptic.md`) and follow
 `references/first-principles-and-prose.md`. Populate `<!-- SLOT:TARGET_DESIGN -->`:
 
-- **Why this design (Constraints & Design Choices):** Start from the simplest version, show what breaks and what
-  that requires, and separate **Constraints** from **Design Choices**.
+- **Why this design (`html-visual-kit.md` § 1):** Compact 3-column table (`Simplest version | What breaks (verified) | What it requires`) linking each open trade-off directly to Section 5 without repeating Section 2's constraints or Section 5's queue.
 - **Target C4 Diagrams & Sequences (`html-visual-kit.md` Visual vocabulary, § 2–3):** Redraw altered C4 levels with
   new and modified elements marked, plus target happy and key failure-recovery sequence SVGs with sample payloads.
 - **Public Contract:** Black-box In / Out / Caller-Visible Failures table (`html-visual-kit.md` § 5) followed by
   language signatures (zero function bodies) derived strictly from agreed scenarios.
-- Surface any caller-visible API fork in **Section 5** as an expanded Open Decision card (`decision-triggers.md`).
+- Surface any caller-visible API fork in **Section 5** (`decision-triggers.md`).
 
-Once Pass 1 is agreed, update `#stat-pass` and the hero stepper to Pass 2.
+Once Pass 1 is agreed, update the Hero status line to Pass 2 and open Sections 6–7 as they populate.
 
 ---
 
 ## Pass 2 — Implementation Decisions & Live Step-by-Step Build
 
-### Section 5: Implementation Decisions (Collapsible Cards)
+### Section 5: Implementation Decisions (Visual-First Cards)
 
 Whenever any trigger in `references/decision-triggers.md` fires:
 
 1. Load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) first.
-2. Add an expanded `is-open-decision` card to `<!-- SLOT:DECISIONS -->` following the Decision Card contract in
-   `references/decision-triggers.md` and `references/html-visual-kit.md` § 6.
+2. Keep a compact **Decision Queue** table at the top of `<!-- SLOT:DECISIONS -->` when multiple decisions are lined
+   up, and add one expanded `is-open-decision` card following the visual-first contract in
+   `references/decision-triggers.md` and `references/html-visual-kit.md` § 6 (recommendation first, compact constraint
+   & toy example, mini-SVG ownership comparison, compact Trade-off Matrix with `Worse when`, collapsed Skeptic audit
+   footer).
 3. Stop and ask in the terminal (one open decision at a time unless two are tightly coupled).
-4. Once decided, settle and collapse the card per `references/decision-triggers.md` (topbar `Decisions` pill syncs
-   automatically).
+4. Once decided, settle and collapse the card per `references/decision-triggers.md` and update the **Needs Your Input**
+   strip.
 
 ### Section 6: Live Build Tracker (Step by Step)
 
@@ -155,7 +164,7 @@ lines of focused code). For each step:
    - **Small choices made without asking** (imports, derives, obvious local names)
    - Actual format / lint / test output
 4. **Stop and wait** for `"Continue"` or adjustments. When moving on, flip the finished step to
-   `data-step-status="done"`, `badge-done`, and remove `open` (progress bar and `Steps` pill sync automatically).
+   `data-step-status="done"`, `badge-done`, and remove `open` (progress bar and sidebar step count sync automatically).
 
 ### Section 7: Verification
 
@@ -209,8 +218,9 @@ If you notice yourself thinking any of the following, **stop**, update the HTML 
 ## Do not
 
 - Write production code during Pass 1 or commit/push unless the user asks
-- Read all 1,300+ lines of `templates/workbench-starter.html` into context when `cp` clones it in one command
+- Read the full `templates/workbench-starter.html` into context when `cp` clones it in one command
 - Dump long ASCII diagrams or multi-paragraph prose into the terminal when it belongs on the HTML workbench
 - Create separate Obsidian notes, `behavior.md`, or `build-plan.md` files
 - Use Mermaid, external CDNs/fonts, or Play/Next animated diagram players in the HTML workbench
 - Copy skeptic rules into this skill or the workbench; load and cite the skeptic stages instead
+- Leave stale claims in earlier sections patched by a later "Correction to Section X" callout, or duplicate constraint/decision lists across sections

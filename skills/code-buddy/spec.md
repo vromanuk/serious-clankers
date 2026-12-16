@@ -20,7 +20,7 @@ Build non-trivial code together with the user via a **living, self-contained HTM
 
 ### Behavior: Initialize workbench and orient before code
 
-At the start of a session, the agent SHALL inspect the existing codebase, clone `templates/workbench-starter.html` via shell `cp` to `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`, and populate Mission/Scope, Existing System C4 diagrams and current sequence diagram (following `references/html-visual-kit.md` Visual vocabulary and § 2–3: shape by kind, semantic state colors, paired group lanes, orthogonal arrows, and concrete sample values), plus verified Physical & Runtime Constraints. It SHALL write zero production code in Pass 1 and SHALL keep its terminal reply concise (file/anchor, brief delta, concrete ask).
+At the start of a session, the agent SHALL inspect the existing codebase, clone `templates/workbench-starter.html` via shell `cp` to `~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`, and populate the **Needs Your Input** strip (linking every open `Assumed` item and open decision), Mission/Scope, Existing System C4 diagrams and current sequence diagram (following `references/html-visual-kit.md` Design rules, Visual vocabulary, and § 1–3), plus verified Constraints and Open Questions. It SHALL omit unpopulated Pass 2 sections from the rendered body during Pass 1, SHALL write zero production code in Pass 1, and SHALL keep its terminal reply concise (file/anchor, brief delta, concrete ask).
 
 #### Scenario: Existing code already defines part of the flow
 
@@ -36,7 +36,7 @@ At the start of a session, the agent SHALL inspect the existing codebase, clone 
 
 ### Behavior: Model event-driven behavior visually
 
-Before designing internals or writing code, the agent SHALL populate Section 3 of the HTML workbench using `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (Visual vocabulary and § 3–4): the happy path as one sequence diagram, a domain grouping coupling check, failure/edge-case cards covering every main state and outcome via shared `alt` operands and a coverage table (`Proposed` until agreed), and an Explicitly Not Handled callout (or Light Mode table for stateless/pure tasks).
+Before designing internals or writing code, the agent SHALL populate Section 3 of the HTML workbench using `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (Visual vocabulary and § 3–4): opening with the **Scenario Coverage Table** at the top linking to every card below, followed by the Happy Path sequence diagram (`open`), failure/edge-case cards covering every main state and outcome via shared `alt` operands (`Proposed` until agreed, secondary cards collapsed by default), an SVG Domain Grouping check when it adds boundaries beyond the Component C4 view, and an Explicitly Not Handled callout (or Light Mode table for stateless/pure tasks).
 
 #### Scenario: Proposing failure cases without vague prompts
 
@@ -52,7 +52,7 @@ Before designing internals or writing code, the agent SHALL populate Section 3 o
 
 ### Behavior: Design target surface and decisions from first principles with skeptic
 
-Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and follow `references/first-principles-and-prose.md`. Section 4 SHALL open with **Why this design** (starting from the simplest version, showing what breaks, and separating Constraints from Design Choices) before listing the black-box contract and signatures. Open and settled decisions in Section 5 SHALL follow the Decision Card contract in `references/decision-triggers.md` and `references/html-visual-kit.md` § 6.
+Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and follow `references/first-principles-and-prose.md`. Section 4 SHALL open with the **Why this design** table (`Simplest version | What breaks (verified) | What it requires`) before listing the target diagrams, black-box contract, and signatures, without duplicating Section 2's constraints or Section 5's decision queue. Section 5 SHALL open with a compact Decision Queue when multiple decisions are lined up, and open/settled decisions SHALL follow the visual-first Decision Card contract in `references/decision-triggers.md` and `references/html-visual-kit.md` § 6 (recommendation first, mini-SVG ownership comparison, compact Trade-off Matrix with `Worse when`, collapsed Skeptic audit footer).
 
 #### Scenario: Undecided defaults or constants before coding
 
@@ -105,6 +105,10 @@ The agent MUST NOT ask vague quiz questions like "Do you see another actor, step
 ### Constraint: Technical prose
 
 The agent MUST NOT violate the literal technical prose rules in `references/first-principles-and-prose.md` (standard technical terms, active voice with operation verbs, zero folk paraphrases, motion metaphors, person verbs, vague qualities, `"may"`, or `"for now"`).
+
+### Constraint: In-place single source of truth
+
+When new verified evidence contradicts an earlier section, the agent SHALL update the earlier section in place and MUST NOT leave stale claims patched by a later "Correction to Section X" callout or duplicate constraints and decision lists across sections.
 
 ### Constraint: No commits
 

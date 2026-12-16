@@ -25,13 +25,10 @@ Every non-trivial design claim, boundary, API signature, and option card must su
    - **What you would drop:** what disappears if the need were smaller (e.g., if only one caller ever existed,
      you would drop the synchronization primitive).
 
-2. **Separate what is forced from what is chosen.**
-   - **Forced** follows necessarily from a constraint (*"S3 upload and Kafka offset commit are two remote calls
-     with no shared transaction, so a crash or rebalance between them is unavoidable — writes must be idempotent"*).
-   - **Chosen** is a judgment call about scope, risk, or ergonomics (*"We cap backoff at 30s and stop the
-     partition after 5 minutes; we could instead drop the batch and alert"*).
-   - Keeping forced and chosen visibly apart tells the user which choices are open to debate and which are
-     physics.
+2. **Separate constraints from design choices.**
+   - **Constraints** bound any valid solution because of the OS, runtime, protocol, or existing system (*"S3 upload and Kafka offset commit are two remote calls with no shared transaction, so a crash or rebalance between them is unavoidable — writes must be idempotent"*).
+   - **Design choices** are judgment calls the team can pick differently inside those constraints, trading off scope, risk, or ergonomics (*"We cap backoff at 30s and stop the partition after 5 minutes; we could instead drop the batch and alert"*).
+   - Keeping constraints and design choices visibly apart tells the user which bounds must be respected and which trade-offs are open to debate.
 
 3. **Follow the consequence chain from one root fact.**
    When several requirements share one root cause, show the chain instead of a flat bullet list:
@@ -64,16 +61,16 @@ signatures, or code.
 4. **How it works** — the mechanism, types, or code.
 5. **What it costs** — the honest trade-off and when it gets worse.
 
-### 2. Derive from the naive approach
+### 2. Start from the simplest version
 
 When a target boundary (Section 4) or implementation choice (Section 5) would look arbitrary if announced flat,
-start from the naive approach a developer would write first and fix one failure at a time until the real shape
+start from the simplest version a developer would write first and fix one failure at a time until the design
 falls out:
 
-- *Naive:* retry `put_object` in a tight loop 3 times on error.
-- *What breaks:* synchronized retries amplify an S3 throttle storm; a hanging socket still blocks forever without
+- *Simplest version:* retry `put_object` in a tight loop 3 times on error.
+- *What breaks:* synchronized retries amplify an S3 throttle storm; a hanging socket blocks forever without
   a per-attempt timeout; a rebalance during retry commits stale offsets.
-- *What that forces:* per-attempt deadline + capped exponential backoff with full jitter + ownership check before
+- *What that requires:* per-attempt deadline + capped exponential backoff with full jitter + ownership check before
   commit.
 
 ### 3. Real familiar instances and toy values
@@ -88,9 +85,9 @@ sends) before reaching for metaphors. When an analogy helps, verify it and state
 - **Section 2 (Existing System):** Add a **Physical & Runtime Constraints** block alongside the C4 map and
   current sequence diagram (verified memory limits, threading/async executors, durability invariants, external
   rate limits or timeouts) so constraints are visible before designing new behavior.
-- **Section 4 (Target Design & Public Contract):** Open with a short **Why this shape (Naive → Real, Forced vs
-  Chosen)** block before the Target C4 map and signatures. Show why the component boundary and public types are
-  shaped this way.
+- **Section 4 (Target Design & Public Contract):** Open with a short **Why this design (Constraints & Design
+  Choices)** block before the Target C4 map and signatures. Start from the simplest version, show what breaks, and
+  show why the component boundary and public types are shaped this way.
 - **Section 5 (Implementation Decisions):** Open every decision card with first-principles framing (constraint →
   what breaks), a concrete toy example, and include **`Worse when`** on every option card plus a small flow or
   ownership diagram whenever options differ in state, ownership, or execution thread.

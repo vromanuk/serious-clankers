@@ -4,7 +4,7 @@
 
 - [Design rules](#design-rules)
 - [Visual vocabulary (shapes and colors)](#visual-vocabulary-shapes-and-colors)
-- [1. Physical & Runtime Constraints / Forced vs Chosen](#1-physical--runtime-constraints--forced-vs-chosen)
+- [1. Constraints & Design Choices](#1-constraints--design-choices)
 - [2. C4 Diagrams (System Context, Container, Component)](#2-c4-diagrams-system-context-container-component)
 - [3. Sequence Diagram (UML Lifelines vs. Flow Table)](#3-sequence-diagram-uml-lifelines-vs-flow-table)
 - [4. Scenario Cards: Happy Path, Domain Grouping & Failure Cases](#4-scenario-cards-happy-path-domain-grouping--failure-cases)
@@ -14,9 +14,10 @@
 - [8. Verification (Scenario Coverage Matrix & Skeptic Review)](#8-verification-scenario-coverage-matrix--skeptic-review)
 - [Validation checklist](#validation-checklist)
 
-Sections 1 and 5–8 give copy-paste HTML patterns for the `<!-- SLOT:... -->` markers of `templates/workbench-starter.html`; the visual vocabulary and sections 2–4 give the rules for drawing C4 diagrams, sequence diagrams, and scenario cards.
-Every CSS class below is already defined in the starter template — avoid ad-hoc inline styles when a class
-exists, and never pull external fonts, scripts, or Mermaid.
+This file specifies the visual vocabulary, diagram rules, and short DOM contracts (exact classes and `data-*`
+attributes that `templates/workbench-starter.html` styles and reads via inline JS) for every `<!-- SLOT:... -->`
+section. Every CSS class named below is already defined in the starter template — avoid ad-hoc inline styles when
+a class exists, and never pull external fonts, scripts, or Mermaid.
 
 ---
 
@@ -83,34 +84,14 @@ Every distinct container, process, storage zone, actor group, or external system
 
 ---
 
-## 1. Physical & Runtime Constraints / Forced vs Chosen
+## 1. Constraints & Design Choices
 
-Use in **Section 2** (verified runtime/physical constraints) and **Section 4** (opening "Why this shape:
-Naive → Real, Forced vs Chosen" before the Target C4 map and public signatures).
+Use in **Section 2** (verified runtime/codebase constraints alongside **Open questions**) and **Section 4** (opening
+**Why this design** ahead of the Target C4 map and public signatures):
 
-```html
-<div class="constraint-grid">
-  <div class="constraint-card is-forced">
-    <h4>Forced by constraints</h4>
-    <ul>
-      <li><strong>No cross-system transaction:</strong> S3 <code>PutObject</code> and Kafka offset commit are two
-        separate remote calls; a crash or rebalance between them requires idempotent S3 writes.</li>
-      <li><strong>Pod memory ceiling (512 MiB):</strong> <code>librdkafka</code> queues unacknowledged records in
-        memory, so sends must reserve bytes before enqueueing.</li>
-    </ul>
-  </div>
-
-  <div class="constraint-card is-chosen">
-    <h4>Chosen (open to trade-offs)</h4>
-    <ul>
-      <li><strong>Retry policy:</strong> Capped exponential backoff with full jitter up to a deadline, then pause
-        the partition <span class="badge badge-proposed">Proposed</span>.</li>
-      <li><strong>Uploader surface:</strong> One job struct <code>SnapshotUploader</code> owning the S3 client and
-        retry policy.</li>
-    </ul>
-  </div>
-</div>
-```
+- Wrap the two columns in `.constraint-grid` containing two `.constraint-card` boxes:
+  - `.constraint-card.is-constraint` — `<h4>Constraints</h4>` listing fixed OS, runtime, protocol, or codebase limits with concrete numbers.
+  - `.constraint-card.is-choice` — `<h4>Open questions</h4>` (Section 2) or `<h4>Design choices</h4>` (Section 4), tagging unsettled items with `.badge.badge-proposed`.
 
 ---
 
@@ -209,209 +190,43 @@ A `.c4-grid` of `.c4-node` cards, one per business-purpose area, each with its o
 ## 5. Public Contract Black-Box Table
 
 Use in **Section 4** right before language signatures so caller-visible behavior stays clear without reading types.
+Render a `.data-table` with four columns:
 
-```html
-<table class="data-table">
-  <thead>
-    <tr><th>Operation</th><th>In (with sample)</th><th>Out (success)</th><th>Caller-Visible Failures</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>upload_snapshot</code></td>
-      <td><code>key="p3/000120.parquet"</code>, <code>bytes (4.2 MiB)</code></td>
-      <td><code>SnapshotReceipt { etag }</code></td>
-      <td><code>UploadError::Exhausted</code> (retried until deadline) · <code>UploadError::Rejected</code> (4xx, no retry)</td>
-    </tr>
-  </tbody>
-</table>
-```
+`Operation | In (with sample) | Out (success) | Caller-Visible Failures`
+
+Put concrete sample inputs (`key="p3/000120.parquet"`, `bytes (4.2 MiB)`), the success type/value, and only the agreed caller-visible error variants with short conditions.
 
 ---
 
 ## 6. Collapsible Decision Card (Open & Settled)
 
-### Open state (waiting for user)
+The topbar `Decisions` pill counts `#decisions details.item-card` and checks `.is-settled`, so follow this DOM contract:
 
-Add `is-open-decision` and `open`. Include `.option-flow` inside each option when options differ in ownership,
-state, or execution thread, and always include **Worse when**.
-
-```html
-<details class="item-card is-open-decision" id="decision-buffer-wait" open>
-  <summary>
-    <div class="item-title-group">
-      <span class="badge badge-active">Open Decision</span>
-      <span class="item-title">How a send waits for buffer room</span>
-    </div>
-    <span class="item-summary-note">Recommended: Option A (tokio Semaphore)</span>
-  </summary>
-  <div class="item-body">
-    <p><strong>First principles:</strong> <code>librdkafka</code> stores every unacknowledged record in process memory. Without a byte limit, a slow broker causes unbounded memory growth and an OOM kill, so sends must reserve bytes before enqueueing and release the wait cleanly if cancelled.</p>
-    <p><strong>Toy example:</strong> Limit <code>1,000 B</code>. Sends of <code>400 B</code> and <code>400 B</code> proceed (<code>800 B</code> used); a third <code>400 B</code> send waits until one delivery callback frees <code>400 B</code>.</p>
-    <p><strong>Skeptic rules applied:</strong> <code>skeptic-async</code> (cancel safety of waiting tasks), <code>skeptic-reliability</code> (bounded memory), <code>skeptic-complexity</code> (avoid re-implementing fair waiting).</p>
-
-    <div class="option-grid">
-      <div class="option-card is-recommended">
-        <div class="option-head">
-          <span class="option-title">A. tokio::sync::Semaphore (bytes as permits)</span>
-          <span class="badge badge-active">Recommended</span>
-        </div>
-        <div class="option-flow">
-          <span class="option-flow-box">send</span>
-          <span class="option-flow-arrow">acquire_many(300) →</span>
-          <span class="option-flow-box">Semaphore</span>
-          <span class="option-flow-arrow">← add_permits(300)</span>
-          <span class="option-flow-box">poll thread</span>
-        </div>
-        <div class="option-meta">
-          <ul>
-            <li><strong>Pros:</strong> Fair FIFO queueing and cancel safety built in; poll thread never blocks.</li>
-            <li><strong>Cons:</strong> Permit count is <code>u32</code> (caps a single reservation at 4 GiB).</li>
-            <li><strong>Worse when:</strong> A single send must reserve more than 4 GiB atomically.</li>
-            <li><strong>Skeptic:</strong> Meets <code>skeptic-async</code> and <code>skeptic-complexity</code>.</li>
-            <li><strong>Change later:</strong> Easy (private internal field).</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="option-card">
-        <div class="option-head">
-          <span class="option-title">B. Mutex&lt;usize&gt; + Notify</span>
-          <span class="badge badge-muted">Alternative</span>
-        </div>
-        <div class="option-flow">
-          <span class="option-flow-box">send</span>
-          <span class="option-flow-arrow">lock → check → await Notify</span>
-          <span class="option-flow-box">count</span>
-          <span class="option-flow-arrow">← lock, sub, notify</span>
-          <span class="option-flow-box">poll thread</span>
-        </div>
-        <div class="option-meta">
-          <ul>
-            <li><strong>Pros:</strong> Supports <code>usize</code> byte counts above 4 GiB.</li>
-            <li><strong>Cons:</strong> Re-implements fair waiting; cancelled waiters can miss wake-ups without custom bookkeeping.</li>
-            <li><strong>Worse when:</strong> Callers cancel sends via <code>select!</code> or request timeouts (risks permanent stall).</li>
-            <li><strong>Skeptic:</strong> Higher cancel-safety risk under <code>skeptic-async</code>.</li>
-            <li><strong>Change later:</strong> Easy (private internal field).</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <div class="callout">
-      <div class="callout-label">Recommendation</div>
-      Pick <strong>A</strong>: 4 GiB is orders of magnitude above any Kafka batch, and it avoids custom wake-up logic.
-    </div>
-  </div>
-</details>
-```
-
-### Settled state (after user decides)
-
-Switch `is-open-decision` → `is-settled`, remove `open`, update the summary badge to `badge-agreed`, summarize
-the choice + 1-line reason in `<summary>`, and mark the winning `.option-card` with `is-chosen`. Topbar
-`Decisions` count updates automatically.
-
-```html
-<details class="item-card is-settled" id="decision-buffer-wait">
-  <summary>
-    <div class="item-title-group">
-      <span class="badge badge-agreed">Settled</span>
-      <span class="item-title">Buffer backpressure → tokio Semaphore</span>
-    </div>
-    <span class="item-summary-note">Fair FIFO waiting &amp; cancel safety built in; 4 GiB cap far above batch size</span>
-  </summary>
-  <div class="item-body">
-    <!-- Keep full option-grid intact with class="option-card is-chosen" on the winning option -->
-  </div>
-</details>
-```
+- **Open state:** `details.item-card.is-open-decision` with `open` and a stable `id` (`#decision-<slug>`).
+  - `<summary>` holds `.item-title-group` (`.badge.badge-active` "Open Decision" + `.item-title`) and `.item-summary-note` (recommended option).
+  - `.item-body` holds first-principles framing, concrete toy example, loaded `skeptic-*` rules, an `.option-grid` of `.option-card` entries (recommended card adds `.is-recommended`), and a `.callout` with `.callout-label` ("Recommendation").
+  - Each `.option-card` holds `.option-head` (`.option-title` + `.badge-active` / `.badge-muted`), an `.option-flow` strip (`.option-flow-box` + `.option-flow-arrow`) whenever options differ in ownership, state, or execution thread, and `.option-meta` bullets (`Pros`, `Cons`, `Worse when`, `Skeptic`, `Change later`).
+- **Settled state (after user decides):** swap `is-open-decision` → `is-settled`, remove `open`, change the summary badge to `.badge-agreed` ("Settled"), summarize the choice and one-line reason in `<summary>`, and mark the winning `.option-card` with `.is-chosen` (keep `.option-grid` intact).
 
 ---
 
 ## 7. Live Build Tracker Step Card
 
-Keep the active step `open` (`data-step-status="active"`). Flip completed steps to `data-step-status="done"`,
-remove `open`, and change the badge to `badge-done` — the progress bar and topbar `Steps` pill update
-automatically.
+The progress bar and topbar `Steps` pill read `#build-tracker details.item-card` and `data-step-status="done"` (or `.badge-done`):
 
-```html
-<details class="item-card" id="step-1" data-step-status="active" open>
-  <summary>
-    <div class="item-title-group">
-      <span class="badge badge-active">Step 1 · In Progress</span>
-      <span class="item-title">Pure backoff delay calculator (<code>compute_backoff_delay</code>)</span>
-    </div>
-    <span class="item-summary-note">src/backoff.rs · 2 tests</span>
-  </summary>
-  <div class="item-body">
-    <div class="where-strip">
-      <span class="where-label">Where we are</span>
-      <span class="where-node">Consumer Loop</span>
-      <span class="where-arrow">→</span>
-      <span class="where-node is-current">Backoff Policy (this step)</span>
-      <span class="where-arrow">→</span>
-      <span class="where-node">S3 Uploader</span>
-      <span class="where-arrow">→</span>
-      <span class="where-node">Offset Commit</span>
-    </div>
-
-    <p><strong>Skeptic stages loaded:</strong> <code>skeptic-testability</code> (pure decision, random fraction passed in), <code>skeptic-naming</code>, <code>skeptic-comments</code>, <code>skeptic-hard-rules</code>.</p>
-    <p><strong>Tests from agreed scenarios:</strong></p>
-    <ul>
-      <li><code>delay_stays_within_exponential_cap</code> — covers <em>S3 write times out</em></li>
-      <li><code>attempt_overflow_clamps_to_max_delay</code> — guards shift overflow on high attempt counts</li>
-    </ul>
-    <pre><code>pub fn compute_backoff_delay(attempt: u32, base: Duration, cap: Duration, unit_random: f64) -&gt; Duration {
-    let shift = attempt.saturating_sub(1).min(31);
-    let ceiling = base.saturating_mul(1u32 &lt;&lt; shift).min(cap);
-    ceiling.mul_f64(unit_random.clamp(0.0, 1.0))
-}</code></pre>
-    <p><strong>How it works (key invariants):</strong></p>
-    <ul>
-      <li>Clamps <code>shift</code> at <code>31</code> so <code>1u32 &lt;&lt; shift</code> never panics on overflow; <code>saturating_mul</code> handles large base durations cleanly.</li>
-      <li>Passing <code>unit_random</code> in as a parameter keeps RNG out of decision code so unit tests stay deterministic.</li>
-    </ul>
-    <p><strong>Branches without a matching scenario:</strong> None.</p>
-    <p><strong>Small choices made without asking:</strong> Clamped <code>unit_random</code> to <code>0.0..=1.0</code> so caller rounding cannot panic <code>mul_f64</code>.</p>
-    <p><strong>Checks:</strong> <code>cargo fmt --check</code> ok · <code>cargo clippy</code> ok · <code>cargo test</code> 2 passed.</p>
-  </div>
-</details>
-```
+- **Active step:** `details.item-card` with `id="step-<n>"`, `data-step-status="active"`, and `open`.
+  - `<summary>` holds `.item-title-group` (`.badge.badge-active` "Step N · In Progress" + `.item-title`) and `.item-summary-note` (file path + test count).
+  - `.item-body` opens with a `.where-strip` locator (`.where-label` "Where we are", `.where-node` items with `.is-current` on the active piece, separated by `.where-arrow`), followed by loaded `skeptic-*` stages, tests mapped to agreed scenarios, a `<pre><code>` snippet, **How it works (key invariants)** bullets, **Branches without a matching scenario**, **Small choices made without asking**, and actual **Checks** output (`fmt`, `clippy`, `test`).
+- **Completed step:** switch `data-step-status="active"` → `"done"`, remove `open`, and swap the summary badge to `.badge-done`.
 
 ---
 
 ## 8. Verification (Scenario Coverage Matrix & Skeptic Review)
 
-Use in **Section 7** once all build steps finish.
+Use in **Section 7** once all build steps finish:
 
-```html
-<h3>Scenario Coverage Matrix</h3>
-<table class="data-table">
-  <thead>
-    <tr><th>Agreed Scenario (Section 3)</th><th>Implementation</th><th>Test</th><th>Status</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Happy path: upload snapshot then commit</td>
-      <td><code>src/uploader.rs:42</code></td>
-      <td><code>upload_then_commit_updates_offset</code></td>
-      <td><span class="badge badge-done">Covered</span></td>
-    </tr>
-    <tr>
-      <td>Partition revoked between S3 write and commit</td>
-      <td><code>src/consumer.rs:88</code></td>
-      <td><code>skips_commit_after_partition_revoked</code></td>
-      <td><span class="badge badge-done">Covered</span></td>
-    </tr>
-  </tbody>
-</table>
-
-<h3>Closing Skeptic Review</h3>
-<div class="callout is-good">
-  <div class="callout-label">Skeptic Pass Complete</div>
-  All 10 stages + <code>## Async</code> checked. 0 blockers, 0 high, 1 low (tightened doc comment on <code>RetryPolicy</code>). No gaps found in <code>writing-with-skeptic.md</code>.
-</div>
-```
+- **Scenario Coverage Matrix:** `<h3>` + `.data-table` with columns `Agreed Scenario (Section 3) | Implementation | Test | Status` (using `.badge.badge-done` "Covered" for covered rows and flagging any gap).
+- **Closing Skeptic Review:** `<h3>` + `.callout.is-good` (with `.callout-label` "Skeptic Pass Complete") summarizing findings across all stages and noting any gap in `writing-with-skeptic.md` or a skeptic stage.
 
 ---
 

@@ -772,7 +772,7 @@
     }
     .option-flow-arrow { color: var(--accent); font-weight: 700; }
 
-    /* Constraints & Forced-vs-Chosen Grid */
+    /* Constraints & Design Choices Grid */
     .constraint-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -785,8 +785,8 @@
       border: 1px solid var(--line);
       background: var(--surface-subtle);
     }
-    .constraint-card.is-forced { border-left: 3px solid var(--ink); }
-    .constraint-card.is-chosen { border-left: 3px solid var(--accent); background: #fafdff; }
+    .constraint-card.is-constraint { border-left: 3px solid var(--ink); }
+    .constraint-card.is-choice { border-left: 3px solid var(--accent); background: #fafdff; }
     .constraint-card h4 { margin-bottom: 6px; }
     .constraint-card p:last-child, .constraint-card ul:last-child { margin-bottom: 0; }
 

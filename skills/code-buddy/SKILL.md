@@ -5,7 +5,7 @@ description: >
   pair on design and code, compare architecture options in a visual design workbench, or understand a system
   deeply while designing and building it. Skip for one-line fixes, renames, formatting, pure concept
   explanations (use explain-topic), or reviewing existing code alone (use skeptic).
-spec_hash: 0a892dc2bb31
+spec_hash: 8ae049b9fa56
 ---
 
 # Code buddy
@@ -31,7 +31,7 @@ Three rules hold throughout:
 PASS 1 (Intuition & High-Level Design — zero production code)
   1. Orient (Mission + Existing System C4 Context & Container, Sequence & Runtime Constraints)
   2. Event-Driven Scenarios (Happy Path + Domain Grouping + Failure Cases)
-  3. Target Design & Public Contract (Naive → Real, Forced vs Chosen, C4, Sequences, Signatures)
+  3. Target Design & Public Contract (Why this design, Constraints & Design Choices, C4, Sequences, Signatures)
           │
           ▼  [Pass 1 Agreed]
 PASS 2 (Implementation Details & Live Build)
@@ -42,9 +42,9 @@ PASS 2 (Implementation Details & Live Build)
 
 ## Load on demand
 
-1. `references/first-principles-and-prose.md`: first-thinking checklist (Need → Constraints → Forced vs Chosen →
-   Consequence chain → Assumption that could be false), deriving designs from naive → real, and technical prose
-   rules (standard technical terms, active voice, operation verbs, no "may") + exemplars.
+1. `references/first-principles-and-prose.md`: first-thinking checklist (Need → Constraints → Design Choices →
+   Consequence chain → Assumption that could be false), starting from the simplest version and showing what breaks,
+   and technical prose rules (standard technical terms, active voice, operation verbs, no "may") + exemplars.
 2. `references/ddd-event-modeling.md`: EventStorming vocabulary mapped onto sequence-diagram elements, *"always?
    immediately?"* rule probes, 6-source failure derivation table, domain coupling check, and Light Mode for
    stateless/pure tasks.
@@ -53,8 +53,8 @@ PASS 2 (Implementation Details & Live Build)
 4. `references/writing-with-skeptic.md`: which `skeptic-*` stages to load per piece (skeptic stays the single
    source of engineering rules).
 5. `references/html-visual-kit.md`: shared visual vocabulary (shapes by kind, semantic state colors, paired group
-   lanes, orthogonal arrows), C4 and sequence diagram recipes, copy-paste HTML patterns for workbench slots, and
-   the pre-reload validation checklist.
+   lanes, orthogonal arrows), C4 and sequence diagram recipes, slot DOM class/attribute contracts, and the
+   pre-reload validation checklist.
 6. `templates/workbench-starter.html`: starter HTML file — copy via shell `cp`, never read all 1,300+ lines into
    context.
 
@@ -110,8 +110,8 @@ Wait for the user to confirm or adjust the scenarios. Flip agreed cards from `pr
 Load the mapped `skeptic-*` stages for Public API (`references/writing-with-skeptic.md`) and follow
 `references/first-principles-and-prose.md`. Populate `<!-- SLOT:TARGET_DESIGN -->`:
 
-- **Why this shape (Naive → Real, Forced vs Chosen):** Derive the target boundary from the naive approach (what
-  breaks, what that forces) and separate **Forced by constraints** from **Chosen (open to trade-offs)**.
+- **Why this design (Constraints & Design Choices):** Start from the simplest version, show what breaks and what
+  that requires, and separate **Constraints** from **Design Choices**.
 - **Target C4 Diagrams & Sequences (`html-visual-kit.md` Visual vocabulary, § 2–3):** Redraw altered C4 levels with
   new and modified elements marked, plus target happy and key failure-recovery sequence SVGs with sample payloads.
 - **Public Contract:** Black-box In / Out / Caller-Visible Failures table (`html-visual-kit.md` § 5) followed by

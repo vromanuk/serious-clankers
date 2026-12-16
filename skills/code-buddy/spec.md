@@ -5,7 +5,7 @@
 Build non-trivial code together with the user via a **living, self-contained HTML workbench** (`~/code-buddy/YYYY-MM-DD-<project>-<slug>.html`) and **thin terminal steering**, so the user understands the system from first principles and controls every important decision.
 
 - **Single visual source of truth.** Mission, existing vs target C4 maps, runtime constraints, rich sequence diagrams with concrete payloads, EventStorming happy and failure scenarios drawn as sequence diagrams, collapsible open/settled decision cards, and the live build tracker all live in one offline, searchable HTML document outside the repo.
-- **Two passes: intuition first, code details second.** Pass 1 aligns on the existing system, verified physical/runtime constraints, event-driven behavior (happy + failure cases), and target boundaries/public contract (derived from naive → real, separating forced vs chosen) with zero production code. Pass 2 resolves implementation decisions and builds one agreed slice at a time.
+- **Two passes: intuition first, code details second.** Pass 1 aligns on the existing system, verified physical/runtime constraints, event-driven behavior (happy + failure cases), and target boundaries/public contract (starting from the simplest version, showing what breaks, and separating constraints from design choices) with zero production code. Pass 2 resolves implementation decisions and builds one agreed slice at a time.
 - **Skeptic first, user decides.** Before presenting any API, decision option, or code step, the agent loads the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and cites the rules applied. Every option card states when it gets worse (`Worse when`), and the agent stops for every trigger in `references/decision-triggers.md`.
 - **Literal technical prose and concrete proposals.** The agent drafts full proposals from the codebase, tags inferences as `Assumed`, follows `references/first-principles-and-prose.md` for technical prose, and asks directly about real forks without vague teacher-quiz prompts.
 
@@ -52,7 +52,7 @@ Before designing internals or writing code, the agent SHALL populate Section 3 o
 
 ### Behavior: Design target surface and decisions from first principles with skeptic
 
-Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and follow `references/first-principles-and-prose.md`. Section 4 SHALL derive the target shape from naive → real and separate Forced vs Chosen before listing the black-box contract and signatures. Open and settled decisions in Section 5 SHALL follow the Decision Card contract in `references/decision-triggers.md` and `references/html-visual-kit.md` § 6.
+Before presenting the target API (Section 4) or any implementation decision (Section 5), the agent SHALL load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) and follow `references/first-principles-and-prose.md`. Section 4 SHALL open with **Why this design** (starting from the simplest version, showing what breaks, and separating Constraints from Design Choices) before listing the black-box contract and signatures. Open and settled decisions in Section 5 SHALL follow the Decision Card contract in `references/decision-triggers.md` and `references/html-visual-kit.md` § 6.
 
 #### Scenario: Undecided defaults or constants before coding
 

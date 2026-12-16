@@ -35,7 +35,7 @@ inside the step's Build Tracker card so nothing lands silently.
 
 ### On the HTML page (Section 5 — expanded `is-open-decision` card)
 
-1. **First principles (2–3 sentences):** Constraint → what breaks without handling it → what is forced vs chosen
+1. **First principles (2–3 sentences):** Constraint → what breaks without handling it → what is fixed by constraints vs. open as a design choice
    (`references/first-principles-and-prose.md`).
 2. **Concrete toy example:** Small real values illustrating the problem.
 3. **Skeptic rules that apply:** Load the mapped stages from `references/writing-with-skeptic.md` first and cite

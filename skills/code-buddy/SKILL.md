@@ -5,7 +5,7 @@ description: >
   pair on design and code, compare architecture options in a visual design workbench, or understand a system
   deeply while designing and building it. Skip for one-line fixes, renames, formatting, pure concept
   explanations (use explain-topic), or reviewing existing code alone (use skeptic).
-spec_hash: ef5b00e55069
+spec_hash: c11168d83439
 ---
 
 # Code buddy
@@ -168,12 +168,13 @@ Stop and wait for the user to approve or adjust the Chunk Plan before starting S
    `references/*.md` files (including examples) directly from disk (`writing-with-skeptic.md`) — never from memory
    or compacted summaries. Write tests for the chunk's agreed Given/When/Then cases, implement only this chunk, and
    run format, lint, tests, and mapped skeptic checks.
-3. **Explain the chunk in HTML & terminal (`data-step-status="active"`, `open`, `html-visual-kit.md` § 7):**
-   - **"Where we are"** locator strip + Mechanism Sketch (if non-trivial)
+3. **Explain the chunk visually in HTML & terminal (`data-step-status="active"`, `open`, `html-visual-kit.md` § 7):**
+   - **"Where we are"** locator strip
+   - Inline SVG **component diagram** (for ownership/boundaries) or **sequence diagram** (for threads, calls, timeouts,
+     and branches, with `{invariants}` directly on the diagram — no prose *"How it works"* bullet walls)
+   - Focused syntax-highlighted `<pre><code class="lang-...">` excerpt paired with the diagram
    - Exact `skeptic-*` reference files read from disk and what each shaped
    - Tests written and the agreed scenarios they cover
-   - Syntax-highlighted `<pre><code class="lang-...">` snippet + plain **"How it works (key invariants)"** explanation
-     walking through every non-obvious line so the user never receives unexplained code
    - **Branches without a matching scenario** (if any appear, stop and raise them in Section 3 or 5 before shipping)
    - **Small choices made without asking** (imports, derives, obvious local names)
    - Actual format / lint / test output

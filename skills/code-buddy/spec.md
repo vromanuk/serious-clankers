@@ -66,7 +66,7 @@ After Pass 1 is agreed, the agent SHALL NOT write production code until it popul
 
 1. **Before coding a chunk:** check for undecided triggers (`references/decision-triggers.md`), and for any chunk with non-obvious internals (threads, channels, panic/unwind guards, timeout bridges, state machines, or degraded fallbacks), populate the active Step card in HTML with a visual **Mechanism Sketch** explaining how the chunk will work and pause for approval before writing code.
 2. **Code & verify:** re-read the mapped `skeptic-*` `SKILL.md` and named `references/*.md` files (including examples) directly from disk, write tests matching agreed Given/When/Then scenarios, implement only that chunk's focused behavior, and run format/lint/test and mapped skeptic checks.
-3. **Explain & wait:** update the Step card in HTML with the syntax-highlighted code, clear explanation of how the chunk works (key invariants), exact skeptic reference files read from disk, branch audit, small choices audit, and check output, summarize the chunk in the terminal, and wait for the user before starting the next chunk.
+3. **Explain & wait:** update the Step card in HTML with an inline SVG component or sequence diagram showing how the chunk works (ownership, threads, timeouts, branches, and invariants on the diagram — no prose bullet walls) paired with the syntax-highlighted code excerpt, exact skeptic reference files read from disk, branch audit, small choices audit, and check output, summarize the chunk in the terminal, and wait for the user before starting the next chunk.
 
 #### Scenario: Starting Pass 2 without dumping an entire crate at once
 

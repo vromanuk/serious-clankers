@@ -11,34 +11,38 @@ Load when building the explanation page. Patterns are generic; adapt to the topi
 - Examples on figures: **relevant / simple / teaching / familiar** (named roles
   like Checkout + Email, not bare A/B + `allocate`/`free` unless that is the topic).
 
-## Suggested design tokens
+## Suggested design tokens (Quiet Neutral Technical)
 
 ```css
 :root {
-  --bg: #f6f4ef;
-  --paper: #fffdf8;
-  --ink: #1c1b19;
-  --muted: #5c574e;
-  --line: #d9d2c3;
-  --accent: #1f5f8b;
-  --accent-soft: #e6f1f8;
-  --good: #1f6b3a;
-  --good-soft: #e5f5ea;
-  --warn: #8a5a00;
-  --warn-soft: #fff3d6;
-  --bad: #8b1f2d;
-  --bad-soft: #fde8eb;
-  --purple: #5b3d8a;
-  --purple-soft: #f0e9f8;
-  --shadow: 0 10px 30px rgba(28, 27, 25, 0.08);
-  --radius: 14px;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --bg: #f7f6f3;
+  --paper: #ffffff;
+  --surface-subtle: #fafaf8;
+  --surface-muted: #f0efe9;
+  --ink: #1d1d1f;
+  --ink-secondary: #424245;
+  --muted: #6e6e73;
+  --line: rgba(29, 29, 31, 0.09);
+  --line-strong: rgba(29, 29, 31, 0.16);
+  --accent: #0066cc;
+  --accent-soft: #eef5ff;
+  --good: #1b7f46;
+  --good-soft: #e8f7ee;
+  --warn: #9a5b00;
+  --warn-soft: #fff4df;
+  --bad: #c92a2a;
+  --bad-soft: #fdecec;
+  --purple: #6b46c1;
+  --purple-soft: #f3efff;
+  --shadow: none;
+  --radius: 12px;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 ```
 
-Body serif for prose; sans for UI labels; mono for code. Soft paper background.
+`SF Pro` system sans (`17px`, `1.58` line height, `65ch` prose measure, regular `400` body and semibold `600` headings) for prose and UI; `SF Mono` for code; tabular numerals in tables. Flat `1px` borders on crisp white surfaces over a soft warm-neutral canvas (`#f7f6f3`); reserve color for focus, badges, and semantic diagrams.
 
 ## Page skeleton
 

@@ -2,10 +2,10 @@
 name: code-buddy
 description: >
   Use when the user asks to build or implement a non-trivial feature or component together, stay in the loop,
-  pair on design and code, or understand a system deeply while designing and building it. Skip for one-line
-  fixes, renames, formatting, pure concept explanations (use explain-topic), or reviewing existing code alone
-  (use skeptic).
-spec_hash: b7da6f19f087
+  pair on design and code, compare architecture options in a visual design workbench, or understand a system
+  deeply while designing and building it. Skip for one-line fixes, renames, formatting, pure concept
+  explanations (use explain-topic), or reviewing existing code alone (use skeptic).
+spec_hash: 0a892dc2bb31
 ---
 
 # Code buddy
@@ -52,8 +52,9 @@ PASS 2 (Implementation Details & Live Build)
    mini-diagrams), and cadence rules.
 4. `references/writing-with-skeptic.md`: which `skeptic-*` stages to load per piece (skeptic stays the single
    source of engineering rules).
-5. `references/html-visual-kit.md`: copy-paste HTML patterns for the workbench slots, the sequence-diagram and
-   scenario-card rules, and the pre-reload checklist.
+5. `references/html-visual-kit.md`: shared visual vocabulary (shapes by kind, semantic state colors, paired group
+   lanes, orthogonal arrows), C4 and sequence diagram recipes, copy-paste HTML patterns for workbench slots, and
+   the pre-reload validation checklist.
 6. `templates/workbench-starter.html`: starter HTML file — copy via shell `cp`, never read all 1,300+ lines into
    context.
 
@@ -77,15 +78,14 @@ PASS 2 (Implementation Details & Live Build)
 
 ### Section 1 & 2: Mission, Existing System & Runtime Constraints
 
-Load `references/first-principles-and-prose.md` and `references/html-visual-kit.md` (§ 1–3). Populate
+Load `references/first-principles-and-prose.md` and `references/html-visual-kit.md` (Visual vocabulary, § 1–3). Populate
 `<!-- SLOT:HERO -->`, `<!-- SLOT:MISSION -->`, and `<!-- SLOT:SYSTEM_MAP -->`:
 
 - **Mission & Scope:** Plain-word real need, who uses it, in scope, out of scope. Separate **Verified from code**
   from **`Assumed`** (visibly badged).
-- **Existing System C4 Diagrams & Current Sequence (`html-visual-kit.md` § 2–3):** inline SVG C4 diagrams at the
-  System Context and Container levels, plus a Component diagram for the container the change touches, paired with
-  an inline SVG UML sequence diagram of the current flow (or a 4-column flow table for linear pipelines), all with
-  concrete sample values.
+- **Existing System C4 Diagrams & Current Sequence (`html-visual-kit.md` Visual vocabulary, § 2–3):** System Context,
+  Container, and touched Component C4 SVGs paired with a current-flow sequence SVG (or 4-column flow table for linear
+  pipelines), with concrete sample values.
 - **Physical & Runtime Constraints:** Verified limits from the codebase/runtime that constrain the design (memory
   caps, threading/async executors, durability invariants, external rate limits or timeouts).
 
@@ -93,16 +93,14 @@ Stop and ask the user to confirm scope and any `Assumed` items before modeling n
 
 ### Section 3: Event-Driven Scenarios (Happy & Failure Cases)
 
-Load `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (§ 3–4). Populate `<!-- SLOT:SCENARIOS -->`:
+Load `references/ddd-event-modeling.md` and `references/html-visual-kit.md` (Visual vocabulary, § 3–4). Populate `<!-- SLOT:SCENARIOS -->`:
 
 - Model with the EventStorming workflow and 6-source failure derivation table in `ddd-event-modeling.md`, and draw
-  every scenario as a UML sequence diagram (`html-visual-kit.md` § 3):
-  - **Happy Path:** one sequence diagram with a concrete payload on every message and *"always? immediately?"*
-    probes on every rule.
+  every scenario using the § 3–4 sequence recipe and coverage rules:
+  - **Happy Path** sequence diagram with concrete payloads and *"always? immediately?"* rule probes.
   - **Domain Grouping** card showing each area's purpose, owned data, and cross-area arrows.
-  - **Failure & Edge-Case Cards** (`Proposed` until agreed), covered without one diagram per state (coverage rule
-    in `html-visual-kit.md` § 4), plus an **Explicitly Not Handled** callout.
-  - **Light Mode** table when the task is pure/stateless (state in one line why Light Mode fits).
+  - **Failure & Edge-Case Cards** (`Proposed` until agreed) + coverage table + **Explicitly Not Handled** callout
+    (or **Light Mode** table when stateless/pure, with a one-line rationale).
 
 Wait for the user to confirm or adjust the scenarios. Flip agreed cards from `proposed` to `agreed` (topbar
 `Scenarios` pill syncs automatically).
@@ -114,8 +112,8 @@ Load the mapped `skeptic-*` stages for Public API (`references/writing-with-skep
 
 - **Why this shape (Naive → Real, Forced vs Chosen):** Derive the target boundary from the naive approach (what
   breaks, what that forces) and separate **Forced by constraints** from **Chosen (open to trade-offs)**.
-- **Target C4 Diagrams & Sequences (`html-visual-kit.md` § 2–3):** the C4 levels the change alters, redrawn with new
-  and modified elements marked, plus target happy + key failure-recovery UML sequence SVGs with sample payloads.
+- **Target C4 Diagrams & Sequences (`html-visual-kit.md` Visual vocabulary, § 2–3):** Redraw altered C4 levels with
+  new and modified elements marked, plus target happy and key failure-recovery sequence SVGs with sample payloads.
 - **Public Contract:** Black-box In / Out / Caller-Visible Failures table (`html-visual-kit.md` § 5) followed by
   language signatures (zero function bodies) derived strictly from agreed scenarios.
 - Surface any caller-visible API fork in **Section 5** as an expanded Open Decision card (`decision-triggers.md`).
@@ -131,12 +129,11 @@ Once Pass 1 is agreed, update `#stat-pass` and the hero stepper to Pass 2.
 Whenever any trigger in `references/decision-triggers.md` fires:
 
 1. Load the mapped `skeptic-*` stages (`references/writing-with-skeptic.md`) first.
-2. Add an expanded `is-open-decision` card to `<!-- SLOT:DECISIONS -->` following `decision-triggers.md` and
-   `html-visual-kit.md` § 6 (first principles, toy example, Skeptic rules, side-by-side options with `.option-flow`
-   mini-diagrams when ownership/flow differs, `Worse when`, reversibility, recommendation).
+2. Add an expanded `is-open-decision` card to `<!-- SLOT:DECISIONS -->` following the Decision Card contract in
+   `references/decision-triggers.md` and `references/html-visual-kit.md` § 6.
 3. Stop and ask in the terminal (one open decision at a time unless two are tightly coupled).
-4. Once decided, flip to `is-settled`, remove `open`, summarize the choice in `<summary>`, and mark the winning
-   option `is-chosen` (topbar `Decisions` pill syncs automatically).
+4. Once decided, settle and collapse the card per `references/decision-triggers.md` (topbar `Decisions` pill syncs
+   automatically).
 
 ### Section 6: Live Build Tracker (Step by Step)
 
@@ -188,9 +185,7 @@ Avoid vague teacher-quiz prompts (*"Do you see anything missing?"*, *"Can you sp
 
 ## Technical prose (HTML workbench & terminal)
 
-- **Standard technical terms:** write *untrusted input, bound parameters, compile-time SQL literal, authentication, authorization*; drop folk paraphrases (*"outside data"*, *"developer-written text"*). Explain by role first only for crate- or library-specific APIs (`librdkafka`'s `opaque`).
-- **Active voice & operation verbs:** make the component, type, or function the subject (*"The query builder binds untrusted input"*); drop motion metaphors (*travels, hands back, in flight*) and person verbs (*asks, knows, lets*).
-- **No "may", vague qualities, or "for now":** use *"can"* for allowance or a noun phrase for limits; name concrete restrictions instead of *"locked down"* or *"safe"*. Full rules and exemplars: `references/first-principles-and-prose.md`.
+Follow the literal technical prose rules and exemplars in `references/first-principles-and-prose.md` across both the HTML workbench and terminal replies.
 
 ---
 

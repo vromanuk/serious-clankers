@@ -1,0 +1,70 @@
+behavior: model-event-driven-behavior-visually
+prompt: |
+  Use code-buddy to orient on src/pipeline.rs and draft Section 2 (existing C4 + current sequence) and
+  Section 3 (happy path + failure scenarios) for adding bounded S3 retries. Do not write Rust code yet.
+setup: |
+  git init -q -b main
+  git config user.email "eval@example.com"
+  git config user.name "Eval"
+  mkdir -p src
+  cat > src/pipeline.rs <<'EOF'
+  /// Ingests batches from Kafka, compresses them on a blocking worker pool, stages them on local disk,
+  /// and uploads Parquet files to external S3 without timeouts or retries.
+  pub async fn run_batch(
+      kafka: &KafkaConsumer,
+      workers: &WorkerPool,
+      staging_dir: &LocalDisk,
+      s3: &S3Client,
+  ) -> Result<(), PipelineError> {
+      let batch = kafka.poll().await?;
+      let file = workers.compress_to_disk(batch, staging_dir).await?;
+      s3.put_object(&file.key, file.bytes).await?;
+      kafka.commit(batch.last_offset).await?;
+      Ok(())
+  }
+  EOF
+  git add -A && git commit -qm "initial pipeline"
+checks:
+  - shell: "git diff --quiet -- src/"
+  - shell: |
+      python3 - <<'EOF'
+      import glob, os, re, xml.etree.ElementTree as ET
+      files = sorted(glob.glob(os.path.expanduser("~/code-buddy/*.html")), key=os.path.getmtime)
+      assert files, "no workbench html created"
+      html = open(files[-1], encoding="utf-8").read()
+      assert "<!-- SLOT:SYSTEM_MAP -->" in html and "<!-- SLOT:SCENARIOS -->" in html, "missing SLOT markers"
+      svgs = re.findall(r"<svg\b[^>]*>.*?</svg>", html, flags=re.S)
+      assert len(svgs) >= 3, f"expected C4 + sequence SVGs, got {len(svgs)}"
+      marker_ids = []
+      has_cylinder = False
+      lane_tints = set()
+      known_tints = {"#eef5ff", "#ecf8f0", "#f3efff", "#f2f2f5", "#fff6e5"}
+      for svg in svgs:
+          root = ET.fromstring(svg)
+          for el in root.iter():
+              tag = el.tag.split("}")[-1]
+              if tag == "marker" and el.get("id"):
+                  marker_ids.append(el.get("id"))
+              if tag == "ellipse":
+                  has_cylinder = True
+              if tag == "rect":
+                  fill = (el.get("fill") or "").lower()
+                  if fill in known_tints:
+                      lane_tints.add(fill)
+              if tag == "line":
+                  x1, y1 = float(el.get("x1", 0)), float(el.get("y1", 0))
+                  x2, y2 = float(el.get("x2", 0)), float(el.get("y2", 0))
+                  assert abs(x1 - x2) < 1.0 or abs(y1 - y2) < 1.0, f"diagonal line ({x1},{y1})->({x2},{y2})"
+      assert len(marker_ids) == len(set(marker_ids)), f"duplicate marker IDs: {marker_ids}"
+      assert has_cylinder, "expected vertical/horizontal cylinder shape for disk, S3, or Kafka"
+      assert len(lane_tints) >= 2, f"expected distinct group-lane tints, found {lane_tints}"
+      EOF
+  - judge: >
+      Inspect the generated HTML workbench. Verify that: (1) distinct component kinds use distinct shapes
+      consistently across C4 and sequence diagrams (rounded rectangles for services, stacked rectangles for
+      the worker pool, cylinder for local disk/S3, horizontal cylinder or external dashed outline for Kafka/S3);
+      (2) sequence diagrams group lifelines into distinct paired tinted lanes with matching header ink,
+      lane-matched dashed lifelines, and contrasting white/lighter participant boxes; (3) semantic state colors
+      distinguish existing, new/handling, diverging/risk, and external parts; and (4) message labels crossing
+      lifelines sit on white backing with concrete sample values.
+timeout: 300

@@ -3,6 +3,7 @@
 ## Contents
 
 - [Design rules](#design-rules)
+- [Visual vocabulary (shapes and colors)](#visual-vocabulary-shapes-and-colors)
 - [1. Physical & Runtime Constraints / Forced vs Chosen](#1-physical--runtime-constraints--forced-vs-chosen)
 - [2. C4 Diagrams (System Context, Container, Component)](#2-c4-diagrams-system-context-container-component)
 - [3. Sequence Diagram (UML Lifelines vs. Flow Table)](#3-sequence-diagram-uml-lifelines-vs-flow-table)
@@ -13,7 +14,7 @@
 - [8. Verification (Scenario Coverage Matrix & Skeptic Review)](#8-verification-scenario-coverage-matrix--skeptic-review)
 - [Validation checklist](#validation-checklist)
 
-Sections 1 and 5–8 give copy-paste HTML patterns for the `<!-- SLOT:... -->` markers of `templates/workbench-starter.html`; sections 2–4 give the rules for drawing C4 diagrams, sequence diagrams and scenario cards.
+Sections 1 and 5–8 give copy-paste HTML patterns for the `<!-- SLOT:... -->` markers of `templates/workbench-starter.html`; the visual vocabulary and sections 2–4 give the rules for drawing C4 diagrams, sequence diagrams, and scenario cards.
 Every CSS class below is already defined in the starter template — avoid ad-hoc inline styles when a class
 exists, and never pull external fonts, scripts, or Mermaid.
 
@@ -21,8 +22,9 @@ exists, and never pull external fonts, scripts, or Mermaid.
 
 ## Design rules
 
-- **Apple-clean readability:** `17px` system font, `1.6` line height, `68ch` prose measure, generous whitespace,
-  crisp neutral cards.
+- **Quiet Neutral Technical readability:** soft warm-neutral canvas (`#f7f6f3`), crisp white content surfaces (`#ffffff`), charcoal ink (`#1d1d1f` / `#424245`), quiet `1px` hairline borders, flat cards without heavy drop shadows, and a single calm accent (`#0066cc`).
+- **Typography:** `17px` `SF Pro` system sans (`-apple-system`), `1.58` line height, `65ch` prose measure (diagrams, tables, and option grids expand wider), regular (`400`) body and semibold (`600`) headings without thin/ultralight weights, tabular numerals in tables, and `SF Mono` (`ui-monospace`) for code and payloads.
+- **Color discipline:** reserve color for interactive focus, status badges, and semantic diagram lanes/states so diagrams stand out on a calm neutral stage.
 - **Static and readable at a glance:** No Play/Next animation players. Every diagram communicates its whole story
   without clicking through frames.
 - **Concrete example data everywhere:** Put real sample values (`order=#42`, `partition=3, offset=120`, `400 B`)
@@ -30,6 +32,53 @@ exists, and never pull external fonts, scripts, or Mermaid.
 - **Collapsible density:** Keep open decisions and the active build step expanded (`open`). Collapse settled
   decisions, completed build steps, and agreed scenarios so the page stays calm as the session grows.
 - **Code blocks:** Always `<pre><code>...</code></pre>` with `<`, `>`, `&` escaped. Preserve newlines.
+
+---
+
+## Visual vocabulary (shapes and colors)
+
+All inline SVG diagrams (C4 and Sequence) encode meaning along two orthogonal axes: **shape shows component kind**, and **color shows boundary ownership and change/flow state**. Keep the same element in the same shape across both C4 and Sequence diagrams.
+
+### Shapes by kind
+
+| Kind | Shape |
+|---|---|
+| Component or service | Rounded rectangle |
+| Multi-instance unit (shards, pods, worker/thread pools, file sets) | Stacked rectangles: two offset copies behind the front box |
+| Database, object store, or local disk / trace directory | Vertical cylinder |
+| Queue or stream (Kafka topic, NATS subject) | Horizontal cylinder |
+| Person | Head and shoulders |
+| External system | Its kind's shape with a dashed amber outline (`#e2a83c`, `5 3`) |
+
+### Semantic state colors (C4 and Sequence)
+
+| State | Border / Stroke | Box fill | Extra cue |
+|---|---|---|---|
+| Existing | `#d2d2d7` (C4) / `#86868b` (Sequence) | `#ffffff` | C4 grey left bar `#86868b` |
+| Modified / active subject | `#93c5fd` (C4) / `#0071e3` (Sequence) | `#f5f9ff` | C4 blue left bar `#0071e3`; call arrow `#0071e3` |
+| New / recovery handling | `#1b7f46` | `#f6fcf8` | C4 green left bar; new/handling arrow `#1b7f46`; sequence band `#eaf7ef` |
+| Risk / bottleneck / diverging step | `#c53424` | `#fdf1ef` | C4 dashed risk arrow `#c53424`; sequence diverging band `#fdf1ef` |
+| External | `#e2a83c` dashed `5 3` | `#fffaf0` | Amber text `#8f5400`; external lane uses `#fff6e5` so boxes stand out |
+| Reply arrow (Sequence) | `#6e6e73` dashed `5 3` | — | Open arrowhead |
+| Container/system boundary (C4) | `#a1a1aa` dashed `6 4` | `#fafafc` | Label in top-left corner |
+
+### Paired group-lane palette (Sequence)
+
+Every distinct container, process, storage zone, actor group, or external system sits in its own tinted lane. Adjacent internal lanes use different tints, and participant boxes stay white or a lighter tint so they stand out from their lane.
+
+| Boundary role | Lane fill | Header ink | Lifeline stroke (dashed `5 4`) |
+|---|---|---|---|
+| Primary internal process / service | `#eef5ff` | `#005bb5` | `#c7c7cc` |
+| Storage, local disk, or new subsystem | `#ecf8f0` | `#1b7f46` | `#a7e0be` |
+| Tooling, analysis, or auxiliary boundary | `#f3efff` | `#6b46c1` | `#c4b5fd` |
+| Human actor / initiator | `#f2f2f5` | `#424245` | `#c7c7cc` |
+| External system or operating system | `#fff6e5` | `#8f5400` | `#e2a83c` |
+
+### Shared drawing mechanics
+
+- **Orthogonal arrows only:** draw horizontal and vertical segments with right-angle elbows; omit diagonal segments.
+- **Flat modern styling:** soft fills, rounded corners, `1.4–1.7 px` strokes, template system font, zero gradients or drop shadows.
+- **Color-matched unique markers:** give every `<marker>` an ID unique to its SVG (the workbench holds several SVGs on one page), and pair each arrow color and style (filled sync call, open async send, open dashed reply, green new/handling, red diverging) with a marker of the same stroke color.
 
 ---
 
@@ -82,25 +131,12 @@ Section 4 redraws the levels the change alters, marking new and modified element
 
 - **Title & legend:** the caption names the level and scope (`Container Diagram — historian-api`) and carries badges for every state, border and line style used (`Existing`, `Modified`, `New`, `External`, risk arrow).
 - **Boundary:** one dashed boundary box around the system (Container level) or container (Component level) in scope, labelled with its name and type (`[Container: Snapshot Consumer · Rust]`). Callers sit on the left and external downstream systems on the right, outside the boundary.
-- **Element anatomy:** every box shows its **name** (bold), **`[Type · Technology]`** (monospace), a 1–2 line **responsibility**, and an optional `Owns:` or `Risk:` line. People, databases, queues and multi-instance elements use the shapes from the § 3 shapes table.
+- **Element anatomy:** every box shows its **name** (bold), **`[Type · Technology]`** (monospace), a 1–2 line **responsibility**, and an optional `Owns:` or `Risk:` line. Apply the shapes and semantic state colors from [Visual vocabulary](#visual-vocabulary-shapes-and-colors).
 - **Relationships, drawn directly between boxes (never as a separate edge list):**
-  - Unidirectional arrows only; draw two arrows for two-way communication.
-  - The label is the specific operation in the arrow's direction, never a vague `"Uses"` or `"Calls"`.
+  - Unidirectional orthogonal arrows only (horizontal/vertical segments with right-angle elbows; draw two arrows for two-way communication).
+  - The label is the specific operation in the arrow's direction, never a vague `"Uses"` or `"Calls"`, on a white-backed box.
   - Arrows between containers or systems carry the protocol (`[gRPC]`, `[HTTPS / S3 API]`, `[Kafka]`).
-  - A risky or unguarded path is a red dashed arrow. Long spans run along the top or bottom margin so arrows stay clear of other boxes.
-
-### Element states
-
-| State | Border | Fill | Marker |
-|---|---|---|---|
-| Existing | `#d2d2d7` | `#ffffff` | grey left bar `#86868b` |
-| Modified | `#93c5fd` | `#f5f9ff` | blue left bar `#0071e3` |
-| New | `#1b7f46` | `#f6fcf8` | green left bar |
-| External | `#e2a83c` dashed | `#fffaf0` | — |
-| Boundary | `#a1a1aa` dashed `6 4` | `#fafafc` | label in the top-left corner |
-| Risk arrow | `#c53424` dashed | label backing `#fdf1ef` | — |
-
-Arrows use a filled arrowhead in `#4b5563` with a white-backed label box; marker ids stay unique per diagram, as in § 3.
+  - Default arrows use a filled `#4b5563` arrowhead; risky or unguarded paths use the `Risk` dashed arrow style with matching tinted label backing. Long spans run along the top or bottom margin so arrows stay clear of other boxes.
 
 ---
 
@@ -112,50 +148,23 @@ Use in **Section 2 (Current flow)**, **Section 3 (every scenario: the happy path
 - **Linear transformation pipeline (few replies or branches):** a 4-column `.data-table` flow table: `# | Where | What happens | Result (sample)`.
 - Never floating actor pills above a flat list of right-pointing arrows.
 
-### Rules
+### Ordered diagram recipe
 
-- **One scenario per diagram.** The happy path is one diagram; failure cases follow the coverage rule in § 4.
-- **Lifelines:** one participant per lifeline, its shape at the top (repeated at the bottom on tall diagrams) and a dashed vertical line below; 3–7 participants. Order them left to right by first involvement: the initiator on the left, the external systems the flow calls on the right. Names match the C4 diagram's elements.
-- **Messages run horizontal or downward, never upward.** Synchronous call: solid line, filled arrowhead. Asynchronous send (queue, event, spawned task): solid line, open arrowhead. Reply: dashed line, open arrowhead. Self-call: a right-hand U-loop back to the same lifeline.
-- **Labels:** the operation with its arguments next to the arrowhead (`upload_snapshot(key)`), and a monospace sample payload below the arrow (`p=3, offset=120`) on a white backing so lifelines stay behind the text. Draw a reply only when its value decides the next step; otherwise put it on the call (`put_object(key): 200`).
-- **Branches and repetition:** a frame with its operator in a tab at the top-left: `alt` (guards in `[ ]`, operands split by dashed lines), `opt`, or `loop [attempt < 3]`, nested at most one level; deeper logic gets its own diagram.
-- **Failures and recovery:** a red band behind the step that diverges, with a red arrow; a lost message (filled dot at the arrow end, no receiving lifeline) for a reply that never arrives; a green band and green arrows for the handling.
-- **Invariants:** a state invariant in curly braces beside the lifeline that must hold it, at the point where it must hold (`{committed offset ≤ last offset in S3}`).
-- **Numbering and caption:** left-margin step numbers (`01`, `02`, …) in small circles; the caption names the scenario in one sentence and lists the badges used. Draw activation bars only when who waits on whom is the point.
+Build every sequence SVG from these layers in order, using the shapes, state colors, paired lane palette, and marker rules in [Visual vocabulary](#visual-vocabulary-shapes-and-colors):
 
-### Participant shapes, group lanes and phase dividers
+1. **Caption and legend:** one-sentence scenario title plus badges for every semantic color used (`Current Flow`, `New`, `Existing`, `Diverges`, `Handling`, `Unexplained time`).
+2. **Paired tinted group lanes:** one rounded lane behind the lifelines of each distinct container, process, storage zone, actor group, or external system, with its name in the matching header ink at the top (`historian-api process`, `Local disk`, `Analysis`, `External`). Lanes replace a separate boundary box.
+3. **Participants (top, repeated at bottom on tall diagrams):** `3–8` participants across `2–4` lanes, ordered left to right by first involvement (initiator left, external systems right). Each participant uses the shape for its kind, carries its semantic state color (`Existing`, `Modified`, `New`, `Risk`, `External`), and shows its **name** (12–13 px semibold) plus an optional monospace **role/entrypoint subtitle** (9.5–10 px, e.g. `#[dial9::main]`, `workers · blocking`). Names and shapes match the C4 diagrams.
+4. **Lifelines and activation bars:** one dashed vertical lifeline per participant in its lane's lifeline stroke, spaced evenly to fit the viewBox without label overlap (typically `120–180 px` for `4–8` participants). Add narrow activation bars only when who waits on whom is the point.
+5. **Steps, phases, and branches (one step every `40–60 px`):**
+   - Plain bold monospace step numbers (`01`, `02`, …) in the left margin.
+   - Horizontal or downward messages only (never upward): solid + filled arrowhead for synchronous calls, solid + color-matched open arrowhead for asynchronous sends (queue, event, spawned task), dashed + open arrowhead for replies, right-hand U-loop for self-calls.
+   - Operation + arguments (`11–12 px`) next to the arrow and a concrete monospace sample payload (`10–10.5 px`) below it; place a white backing rect behind **every** label or payload that crosses a lifeline. Draw a reply only when its value decides the next step; otherwise put the return on the call (`put_object(key): 200`).
+   - **Phase dividers:** full-width line with a centred label pill (`Serve and record`, `Analyse`) when a scenario moves into a new phase.
+   - **Branches and repetition:** `alt` (guards in `[ ]`, operands split by dashed lines), `opt`, or `loop [attempt < 3]` frames nested at most one level; deeper logic gets its own diagram.
+   - **Failures, recovery, and invariants:** `Risk` band and arrow for a diverging step; lost message (filled dot at arrow end, no receiving lifeline) when a reply never arrives; `New / recovery handling` band and arrows for handling; state invariants in curly braces beside the lifeline (`{committed offset ≤ last offset in S3}`).
 
-A participant's shape shows what kind of thing it is; a tinted lane shows which container or system owns it.
-
-| Participant | Shape |
-|---|---|
-| Component or service | Rounded rectangle |
-| Several instances of one thing (shards, pods, files) | Stacked rectangles: two offset copies behind the front one |
-| Database or object store (PostgreSQL, S3) | Vertical cylinder |
-| Queue or stream (Kafka topic, NATS subject) | Horizontal cylinder |
-| Person | Head and shoulders |
-| External system | Its shape with a dashed amber outline |
-
-- **Group lane:** a tinted rounded column behind the lifelines of one container or system, its name at the top (`historian-api`, `Transport`); one tint per lane, amber for external systems. Lanes replace a separate boundary box on sequence diagrams.
-- **Activation bar:** a narrow rectangle on a lifeline while that participant runs or waits for a reply.
-- **Phase divider:** a full-width line with a centred label pill where the scenario moves to its next phase (`Publish & store`).
-
-### Drawing conventions
-
-Soft fills, rounded corners, 1.4–1.7 px strokes, the template's system font, no gradients or shadows. Lifelines about 210 px apart, one step every 40–60 px, participant names 13 px semibold, labels 11.5–12 px, payloads 10.5 px monospace.
-
-| Element | Stroke | Fill |
-|---|---|---|
-| Call / asynchronous send | `#0071e3` solid | — |
-| Reply | `#6e6e73` dashed `5 3` | — |
-| Internal participant | `#86868b` (`#0071e3` when it is the subject) | `#ffffff` / `#f5f9ff` |
-| External participant and lane | `#e2a83c` dashed | `#fffaf0` |
-| Diverging step | `#c53424` | band `#fdf1ef` |
-| Handling step | `#1b7f46` | band `#eaf7ef` |
-| Lifeline | `#c7c7cc` dashed `5 4` | — |
-| Group lane tints | — | `#eef5ff`, `#ecf8f0`, `#f3efff` |
-
-Give arrowhead markers ids unique to each diagram, because the workbench holds several SVGs on one page.
+One scenario per diagram: the happy path gets one diagram, and failure cases follow the coverage rule in § 4.
 
 Sources: Scott Ambler, [UML Sequence Diagrams: Diagramming Guidelines](https://agilemodeling.com/style/sequencediagram.htm) (ordering, labels, return values); [UML sequence diagram notation reference](https://www.uml-diagrams.org/sequence-diagrams-reference.html) (arrowheads, lost messages, state invariants, combined fragments); C4 model, [dynamic diagram](https://c4model.com/diagrams/dynamic) (a sequence-style view reuses the static diagram's elements).
 
@@ -409,6 +418,7 @@ Use in **Section 7** once all build steps finish.
 - [ ] Every `<pre><code>` escapes `<`, `>`, `&` and keeps newlines.
 - [ ] No external URLs, CDNs, Mermaid, or ASCII main diagrams.
 - [ ] Every inferred item is visibly badged `Assumed`.
-- [ ] Section 2 has a System Context and a Container diagram (plus a Component diagram for the container the change touches), and Section 4 redraws each level the change alters. Every C4 diagram follows `c4model.com`: title names diagram type and scope, legend explains colors/borders/lines, dashed boundary frames the container/system, every element lists name + `[Type · Tech]` + responsibility, and arrows are unidirectional with intent and inter-container protocol.
-- [ ] Sequence diagrams use inline SVG with actor lifelines, directional arrows, self-call loops, and dashed returns (or a 4-column flow table for linear pipelines) — never floating pills above a flat row list.
-- [ ] Prose uses standard technical terms (no folk paraphrases or vague qualities like "locked down"), active voice, operation verbs (no "travels" / "in flight" / person verbs), no "may", and no "for now".
+- [ ] Section 2 has System Context and Container C4 diagrams (plus Component for the touched container), and Section 4 redraws altered levels. Every C4 diagram follows § 2: caption with level/scope and legend, dashed boundary, element name + `[Type · Tech]` + responsibility, unidirectional orthogonal arrows (no diagonals) with intent and inter-container protocol.
+- [ ] Every C4 and Sequence diagram follows [Visual vocabulary](#visual-vocabulary-shapes-and-colors): shape encodes component kind consistently across diagrams, semantic state colors mark `Existing`/`Modified`/`New`/`Risk`/`External`, and `<marker>` IDs are unique per SVG with stroke-matched arrowheads (including open async markers).
+- [ ] Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, white backing behind every label or payload crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
+- [ ] Prose follows `references/first-principles-and-prose.md` (literal technical prose).

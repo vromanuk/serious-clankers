@@ -168,32 +168,36 @@ function codeCopyHtml(codeText){
 
 ---
 
-## Suggested layout / CSS tokens
+## Suggested layout / CSS tokens (Quiet Neutral Technical)
 
-Reuse a soft paper theme (similar to explain-topic kit):
+Match the shared Quiet Neutral Technical palette used by `code-buddy` and `explain-topic`:
 
 ```css
 :root {
-  --bg: #f6f4ef;
-  --paper: #fffdf8;
-  --ink: #1c1b19;
-  --muted: #5c574e;
-  --line: #d9d2c3;
-  --accent: #1f5f8b;
-  --accent-soft: #e6f1f8;
-  --good: #1f6b3a;
-  --good-soft: #e5f5ea;
-  --shadow: 0 8px 24px rgba(28, 27, 25, 0.08);
-  --radius: 14px;
-  --sans: system-ui, "Segoe UI", sans-serif;
-  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --bg: #f7f6f3;
+  --paper: #ffffff;
+  --surface-subtle: #fafaf8;
+  --surface-muted: #f0efe9;
+  --ink: #1d1d1f;
+  --ink-secondary: #424245;
+  --muted: #6e6e73;
+  --line: rgba(29, 29, 31, 0.09);
+  --line-strong: rgba(29, 29, 31, 0.16);
+  --accent: #0066cc;
+  --accent-soft: #eef5ff;
+  --good: #1b7f46;
+  --good-soft: #e8f7ee;
+  --shadow: none;
+  --radius: 12px;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 ```
 
 Ideas:
 
-- Page: max-width ~48–52rem, padding, theme sections with `h2`.  
-- Card: paper, border, left accent bar, shadow; spacing between cards.  
+- Page: max-width ~48–52rem (`65ch` prose inside cards), `17px` body (`1.58` line height), theme sections with `h2`.
+- Card: crisp white surface, quiet `1px` border, subtle left accent bar, flat chrome (no drop shadow); clear spacing between cards.  
 - Q: slightly larger / bolder than body.  
 - A: soft background (`--accent-soft` or `--good-soft`) so answer region is obvious but always readable.  
 - `code` / mono for type names when not bolded.  

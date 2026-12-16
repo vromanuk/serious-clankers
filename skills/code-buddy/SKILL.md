@@ -5,7 +5,7 @@ description: >
   pair on design and code, compare architecture options in a visual design workbench, or understand a system
   deeply while designing and building it. Skip for one-line fixes, renames, formatting, pure concept
   explanations (use explain-topic), or reviewing existing code alone (use skeptic).
-spec_hash: c11168d83439
+spec_hash: 6d19744b29a9
 ---
 
 # Code buddy
@@ -32,7 +32,7 @@ Three rules hold throughout:
 PASS 1 (Intuition & High-Level Design — zero production code)
   1. Orient (Mission + Existing System C4 Context & Container, Sequence & Runtime Constraints)
   2. Event-Driven Scenarios (Happy Path + Domain Grouping + Failure Cases)
-  3. Target Design & Public Contract (Why this design, Constraints & Design Choices, C4, Sequences, Signatures)
+  3. Target Design & Public Contract (Why this design, C4, Sequences, Signatures, End Picture)
           │
           ▼  [Pass 1 Agreed]
 PASS 2 (Implementation Details & Chunk-by-Chunk Build)
@@ -122,6 +122,9 @@ Load the mapped `skeptic-*` stages for Public API (`references/writing-with-skep
   new and modified elements marked, plus target happy and key failure-recovery sequence SVGs with sample payloads.
 - **Public Contract:** Black-box In / Out / Caller-Visible Failures table (`html-visual-kit.md` § 5) followed by
   language signatures (zero function bodies) derived strictly from agreed scenarios.
+- **End Picture (`html-visual-kit.md` § 5):** Close Pass 1 with a visual End-to-End Outcome SVG (trigger → system in
+  action → tangible outputs and how you inspect them, with context), a `Now vs. Later` deliverables table, and one
+  concrete output preview so what exists when done is unmistakable before coding starts.
 - Surface any caller-visible API fork in **Section 5** (`decision-triggers.md`).
 
 Once Pass 1 is agreed, update the Hero status line to Pass 2 and open Sections 6–7 as they populate.

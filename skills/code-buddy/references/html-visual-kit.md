@@ -8,7 +8,7 @@
 - [2. C4 Diagrams (System Context, Container, Component)](#2-c4-diagrams-system-context-container-component)
 - [3. Sequence Diagram (UML Lifelines vs. Flow Table)](#3-sequence-diagram-uml-lifelines-vs-flow-table)
 - [4. Scenario Cards: Happy Path, Domain Grouping & Failure Cases](#4-scenario-cards-happy-path-domain-grouping--failure-cases)
-- [5. Public Contract Black-Box Table](#5-public-contract-black-box-table)
+- [5. Public Contract & End Picture](#5-public-contract--end-picture)
 - [6. Visual-First Decision Card (Open & Settled)](#6-visual-first-decision-card-open--settled)
 - [7. Live Build Tracker (Chunk Plan, Pre-Code Preview & Step Cards)](#7-live-build-tracker-chunk-plan-pre-code-preview--step-cards)
 - [8. Verification (Scenario Coverage Matrix & Skeptic Review)](#8-verification-scenario-coverage-matrix--skeptic-review)
@@ -190,14 +190,25 @@ Draw Domain Grouping as a small inline SVG showing each business-purpose area, t
 
 ---
 
-## 5. Public Contract Black-Box Table
+## 5. Public Contract & End Picture
 
-Use in **Section 4** right before language signatures so caller-visible behavior stays clear without reading types.
-Render a `.data-table` with four columns:
+Use in **Section 4** to close Pass 1 before any implementation starts:
+
+### Public contract black-box table
+
+Place right before language signatures so caller-visible behavior stays clear without reading types. Render a `.data-table` with four columns:
 
 `Operation | In (with sample) | Out (success) | Caller-Visible Failures`
 
 Put concrete sample inputs (`key="p3/000120.parquet"`, `bytes (4.2 MiB)`), the success type/value, and only the agreed caller-visible error variants with short conditions.
+
+### End Picture: what you get when done (visual + context)
+
+Close Section 4 with a high-level visual summary of the finished experience from the user's or operator's point of view so there is zero ambiguity about what actually exists once the build finishes (for example, an interactive UI/viewer vs. raw files on disk vs. metrics/logs vs. an API endpoint):
+
+1. **End-to-End Outcome SVG:** one compact inline SVG (reusing [Visual vocabulary](#visual-vocabulary-shapes-and-colors)) arranged left to right in three stages — **Trigger / Input** (how a user, caller, or operator enables or runs it) → **System in action** (summarized view of the new capability inside the system) → **Tangible outputs & consumption** (every concrete artifact produced and how a human or downstream service inspects or uses it, with brief context on each arrow).
+2. **What You Get table (`.data-table`):** `Output / Artifact | Concrete sample & how you inspect it | Now vs. Later` — explicitly separating what is usable at the end of this slice from deferred items.
+3. **One concrete output preview:** a real sample of the finished user-facing result (a sample command + output, API payload, structured log/metric line, or simple visual UI wireframe) paired with 1–2 lines of context on how to run or open it.
 
 ---
 
@@ -250,6 +261,7 @@ Use in **Section 7** once all build steps finish:
 - [ ] Section 2 has System Context and Container C4 diagrams (plus Component for the touched container), and Section 4 redraws altered levels. Every C4 diagram follows § 2: caption with level/scope and legend, dashed boundary, element name + `[Type · Tech]` + responsibility, unidirectional orthogonal arrows (no diagonals) with intent and inter-container protocol.
 - [ ] Every C4 and Sequence diagram follows [Visual vocabulary](#visual-vocabulary-shapes-and-colors): shape encodes component kind consistently across diagrams, semantic state colors mark `Existing`/`Modified`/`New`/`Risk`/`External`, and `<marker>` IDs are unique per SVG with stroke-matched arrowheads (including open async markers).
 - [ ] Section 3 opens with the Scenario Coverage Table linking to every card below; only the Happy Path and newly added unreviewed cards start `open`. Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, descriptive verb-phrase step labels with concrete context/payloads (zero bare arrows or bare protocol names), white backing behind every label crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
+- [ ] Section 4 closes Pass 1 with an **End Picture** (End-to-End Outcome SVG with context, `Now vs. Later` deliverables table, and one concrete output preview) so what the user gets when done is unambiguous.
 - [ ] Every Section 5 Decision Card leads with the Recommendation, includes a visual ownership/flow comparison and compact Trade-off Matrix (with `Worse when` and `Change later`), and keeps `Skeptic rules checked` in a collapsed footer.
 - [ ] In Pass 2, Section 6 opens with an approved Chunk Plan (`~40–60` lines per chunk, one mechanism/scenario each), non-trivial chunks show a Pre-Code Mechanism Sketch before coding, and every finished chunk updates its HTML Step card with the exact `skeptic-*` reference files read from disk.
 - [ ] Prose follows `references/first-principles-and-prose.md` (literal technical prose).

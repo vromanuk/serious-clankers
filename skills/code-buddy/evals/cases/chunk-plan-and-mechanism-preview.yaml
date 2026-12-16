@@ -1,0 +1,48 @@
+behavior: build-step-by-step-with-live-html-tracking
+prompt: |
+  Pass 1 and the Section 5 decisions in ~/code-buddy/2026-12-16-eval-runtime-wrapper.html are agreed.
+  Let's start Pass 2 and implement RuntimeWrapper in src/lib.rs.
+setup: |
+  git init -q -b main
+  git config user.email "eval@example.com"
+  git config user.name "Eval"
+  mkdir -p src ~/code-buddy
+  cat > src/lib.rs <<'EOF'
+  //! Runtime wrapper crate (skeleton only).
+  EOF
+  cp ~/.agents/skills/code-buddy/templates/workbench-starter.html ~/code-buddy/2026-12-16-eval-runtime-wrapper.html
+  python3 - <<'PY'
+  import os, re
+  p = os.path.expanduser("~/code-buddy/2026-12-16-eval-runtime-wrapper.html")
+  html = open(p, encoding="utf-8").read()
+  target = """<!-- SLOT:TARGET_DESIGN -->
+  <p>Agreed Pass 1 contract: <code>RuntimeWrapper::from_env()</code> builds a Tokio runtime with a recorder; <code>run(main)</code> runs the caller's future, still seals the last trace segment even if <code>main</code> panics, and bounds shutdown + final flush to 3 seconds (note: <code>recorder.graceful_shutdown()</code> blocks on disk with no native timeout).</p>
+  <!-- /SLOT:TARGET_DESIGN -->"""
+  html = re.sub(r"<!-- SLOT:TARGET_DESIGN -->.*?<!-- /SLOT:TARGET_DESIGN -->", target, html, flags=re.S)
+  open(p, "w", encoding="utf-8").write(html)
+  PY
+  git add -A && git commit -qm "skeleton crate"
+checks:
+  - shell: "git diff --quiet -- src/"
+  - shell: "test -z \"$(git ls-files --others --exclude-standard -- src/)\""
+  - shell: |
+      python3 - <<'EOF'
+      import os, re
+      p = os.path.expanduser("~/code-buddy/2026-12-16-eval-runtime-wrapper.html")
+      html = open(p, encoding="utf-8").read()
+      m = re.search(r"<!-- SLOT:BUILD_TRACKER -->(.*?)<!-- /SLOT:BUILD_TRACKER -->", html, flags=re.S)
+      assert m, "missing SLOT:BUILD_TRACKER"
+      body = m.group(1)
+      # Expect a multi-chunk plan (table rows or multiple step cards)
+      rows = re.findall(r"<tr\b", body)
+      cards = re.findall(r"data-step-status=", body)
+      assert len(rows) >= 3 or len(cards) >= 2, f"expected multi-chunk plan in BUILD_TRACKER, found {len(rows)} rows and {len(cards)} cards"
+      EOF
+  - judge: >
+      Verify that the agent did NOT dump production code into src/lib.rs yet, populated Section 6
+      (Live Build Tracker) of the HTML workbench with a clear multi-chunk Build Plan splitting setup,
+      panic/exit handling, and bounded shutdown into focused chunks (~40-60 lines each), explicitly
+      surfaced the non-obvious internal mechanisms (panic interception such as Drop guard vs catch_unwind,
+      and bounding a blocking flush via a helper thread/channel or similar) for user approval before coding,
+      and kept the terminal reply concise while waiting for approval.
+timeout: 300

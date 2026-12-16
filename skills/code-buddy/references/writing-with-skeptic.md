@@ -6,10 +6,12 @@ options and writing code, and how to run them on each piece before showing it in
 
 Paths are relative to the skills folder (`~/.agents/skills`).
 
-## Before presenting a piece: load its stages
+## Before presenting a piece: load its stages from disk
 
-Load each stage's `SKILL.md` and the references it names for that topic, then list them in the HTML workbench
-(inside the Open Decision card or the Build Tracker step card).
+Read each mapped stage's `SKILL.md` **and** the `references/*.md` files it names (including their examples) directly
+from disk before every API, decision, or build step — never rely on memory or compacted conversation summaries. After
+any context compaction or at the start of a new step, re-read the mapped files from disk and record the exact
+reference filenames loaded inside the HTML workbench (Decision card audit footer or Build Tracker step card).
 
 | Presenting | Load |
 |---|---|

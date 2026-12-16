@@ -62,7 +62,17 @@ Before presenting the target API (Section 4) or any implementation decision (Sec
 
 ### Behavior: Build step by step with live HTML tracking
 
-After Pass 1 is agreed, the agent SHALL populate Section 6 (Live Build Tracker) with ordered steps. For each step, it SHALL check for undecided triggers first, write tests matching agreed Given/When/Then scenarios, implement focused code, run format/lint/test and mapped skeptic checks, update the step card with a "Where we are" locator, key technical invariants in literal prose, branch audit, small choices audit, and check output, and wait for the user before continuing.
+After Pass 1 is agreed, the agent SHALL NOT write production code until it populates Section 6 (Live Build Tracker) with an ordered **Chunk Plan** (`~40–60` lines per chunk, one cohesive behavior or mechanism per chunk, naming non-obvious internals and commit boundaries) and receives the user's approval. Implementation SHALL proceed strictly one chunk at a time, keeping the user in the loop before and after every chunk rather than dumping a full implementation at once:
+
+1. **Before coding a chunk:** check for undecided triggers (`references/decision-triggers.md`), and for any chunk with non-obvious internals (threads, channels, panic/unwind guards, timeout bridges, state machines, or degraded fallbacks), populate the active Step card in HTML with a visual **Mechanism Sketch** explaining how the chunk will work and pause for approval before writing code.
+2. **Code & verify:** re-read the mapped `skeptic-*` `SKILL.md` and named `references/*.md` files (including examples) directly from disk, write tests matching agreed Given/When/Then scenarios, implement only that chunk's focused behavior, and run format/lint/test and mapped skeptic checks.
+3. **Explain & wait:** update the Step card in HTML with the syntax-highlighted code, clear explanation of how the chunk works (key invariants), exact skeptic reference files read from disk, branch audit, small choices audit, and check output, summarize the chunk in the terminal, and wait for the user before starting the next chunk.
+
+#### Scenario: Starting Pass 2 without dumping an entire crate at once
+
+- **GIVEN** an agreed Pass 1 design for a runtime wrapper whose shutdown requires panic handling and a detached timeout thread around a blocking flush call
+- **WHEN** the user says "Pass 1 looks good, let's start implementing"
+- **THEN** the agent writes zero production code yet, populates Section 6 of the HTML workbench with a multi-chunk Build Plan splitting setup, panic/exit lifecycle, and bounded shutdown into focused chunks, flags the non-obvious panic and timeout-thread mechanisms for approval, and waits for the user's go-ahead
 
 #### Scenario: Unagreed branch discovered while coding
 
@@ -92,7 +102,7 @@ The agent MUST NOT dump full ASCII diagrams or multi-page explanations into the 
 
 ### Constraint: No unagreed decisions
 
-The agent MUST NOT pick a default, limit, timeout, dependency, concurrency primitive, `unsafe` block, or unagreed edge-case handling without the user's decision.
+The agent MUST NOT pick a default, limit, timeout, dependency, concurrency primitive, `unsafe` block, non-obvious runtime/error mechanism (`references/decision-triggers.md`), or unagreed edge-case handling without the user's decision, and MUST NOT dump multiple chunks or unexplained code without keeping the user in the loop chunk by chunk.
 
 ### Constraint: Stop on problems
 

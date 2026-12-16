@@ -13,6 +13,7 @@ When one comes up in either pass, stop, add an expanded **Open Decision Card** t
 | **Behavior not yet agreed** | Duplicate event, late/missing reply, crash between two steps, timeout, concurrent calls on the same key, empty or oversized input. Add a `Proposed` failure card in Section 3 (`references/ddd-event-modeling.md`). |
 | **Default values and constants** | Buffer sizes, timeouts, batch sizes, retry counts, limits, backoff bases/caps. State what breaks if the number is much lower or much higher. |
 | **Concurrency & lifecycle** | Mutex, channel, semaphore, actor, or atomic; `std` vs `tokio` mutex; spawn task vs run inline; bounded queue size; cancellation behavior. |
+| **Non-obvious runtime & error mechanisms** | Panic interception or unwind handling (`catch_unwind` / `AssertUnwindSafe` vs. a RAII `Drop` guard); detached or potentially leaked OS threads and blocking-to-timeout bridges (`thread::spawn` + `mpsc::recv_timeout`); splitting one deadline across sequential operations (including when remaining budget hits zero); any fallback path that weakens an agreed invariant (such as falling back to an unbounded wait if thread spawn fails). |
 | **State representation** | Typestate (caller drives steps), enum state machine (events decide), or plain fields; what an invalid transition returns. |
 | **Scope trade-offs** | Smallest version that meets today's need vs a fuller design; deferring an edge case, check, or method. |
 | **Public API** | Type/method names, signatures, owned vs borrowed inputs, error variants, states made impossible by types. |

@@ -5,7 +5,7 @@ description: >
   pair on design and code, compare architecture options in a visual design workbench, or understand a system
   deeply while designing and building it. Skip for one-line fixes, renames, formatting, pure concept
   explanations (use explain-topic), or reviewing existing code alone (use skeptic).
-spec_hash: e3940c515ad6
+spec_hash: ef5b00e55069
 ---
 
 # Code buddy
@@ -35,9 +35,9 @@ PASS 1 (Intuition & High-Level Design — zero production code)
   3. Target Design & Public Contract (Why this design, Constraints & Design Choices, C4, Sequences, Signatures)
           │
           ▼  [Pass 1 Agreed]
-PASS 2 (Implementation Details & Live Build)
-  4. Implementation Decisions (Skeptic-backed Option Cards, one at a time)
-  5. Live Step-by-Step Build Tracker (One agreed slice per step)
+PASS 2 (Implementation Details & Chunk-by-Chunk Build)
+  4. Implementation Decisions (Visual-First Option Cards, one at a time)
+  5. Live Build Tracker (Step 0 Chunk Plan → Pre-Code Mechanism Preview → One small chunk at a time)
   6. Verification (Scenario Coverage Matrix + Full Skeptic Review)
 ```
 
@@ -144,27 +144,43 @@ Whenever any trigger in `references/decision-triggers.md` fires:
 4. Once decided, settle and collapse the card per `references/decision-triggers.md` and update the **Needs Your Input**
    strip.
 
-### Section 6: Live Build Tracker (Step by Step)
+### Section 6: Live Build Tracker (Chunk by Chunk — User Always in the Loop)
 
-Populate `<!-- SLOT:BUILD_TRACKER -->` with ordered steps (one agreed action or failure scenario per step, ~60
-lines of focused code). For each step:
+Never dump a full crate, struct, or multi-mechanism implementation at once. Build strictly one small, explainable
+chunk at a time (`~40–60` lines, one cohesive behavior or mechanism per chunk) and keep the user in the loop before
+and after every chunk:
 
-1. **Decision check:** If any trigger in `decision-triggers.md` is still open, add an Open Decision card in
-   Section 5 and stop before writing code.
-2. **Write tests & code:** Load the mapped `skeptic-*` stages, write tests for the agreed Given/When/Then cases,
-   implement only the agreed behavior, run format/lint/tests, and run the mapped skeptic checks before showing
-   the step (`writing-with-skeptic.md`).
-3. **Update the Build Tracker card (`data-step-status="active"`, `open`, `html-visual-kit.md` § 7):**
-   - **"Where we are"** locator strip showing this piece inside the agreed flow
-   - Skeptic stages loaded and what each shaped
+#### Step 0: Detailed Chunk Plan in HTML (zero code yet)
+
+Before writing the first line of Pass 2 production code, remove `.is-unpopulated` on `#build-tracker` and populate
+`<!-- SLOT:BUILD_TRACKER -->` with an ordered **Chunk Plan** table (`html-visual-kit.md` § 7):
+`Step | Mechanism / scenario | Files | Non-obvious internals | Commit boundary`.
+Stop and wait for the user to approve or adjust the Chunk Plan before starting Step 1.
+
+#### For each chunk (strictly one at a time)
+
+1. **Decision & mechanism check (before coding):** Check every trigger in `decision-triggers.md` (including
+   non-obvious runtime/error mechanisms such as `catch_unwind` vs. `Drop` guard, detached timeout threads, deadline
+   budget splits, or invariant-weakening fallbacks). For any chunk with non-obvious internals, add a visual
+   **Mechanism Sketch** to the active Step card in HTML explaining how the chunk will work, surface any internal
+   choice, and wait for `"Go"` before writing code. *(Trivial wiring chunks skip the preview.)*
+2. **Load skeptic from disk, test & implement:** Re-read each mapped `skeptic-*` `SKILL.md` **and** its named
+   `references/*.md` files (including examples) directly from disk (`writing-with-skeptic.md`) — never from memory
+   or compacted summaries. Write tests for the chunk's agreed Given/When/Then cases, implement only this chunk, and
+   run format, lint, tests, and mapped skeptic checks.
+3. **Explain the chunk in HTML & terminal (`data-step-status="active"`, `open`, `html-visual-kit.md` § 7):**
+   - **"Where we are"** locator strip + Mechanism Sketch (if non-trivial)
+   - Exact `skeptic-*` reference files read from disk and what each shaped
    - Tests written and the agreed scenarios they cover
-   - Focused code snippet + technical **"How it works (key invariants)"** bullets (literal prose per
-     `first-principles-and-prose.md`)
+   - Syntax-highlighted `<pre><code class="lang-...">` snippet + plain **"How it works (key invariants)"** explanation
+     walking through every non-obvious line so the user never receives unexplained code
    - **Branches without a matching scenario** (if any appear, stop and raise them in Section 3 or 5 before shipping)
    - **Small choices made without asking** (imports, derives, obvious local names)
    - Actual format / lint / test output
-4. **Stop and wait** for `"Continue"` or adjustments. When moving on, flip the finished step to
-   `data-step-status="done"`, `badge-done`, and remove `open` (progress bar and sidebar step count sync automatically).
+   - Short terminal summary explaining what this chunk does and why, asking `"Ready for Step N+1?"`
+4. **Stop and wait** for `"Continue"` or adjustments before starting the next chunk. When moving on, flip the
+   finished step to `data-step-status="done"`, `badge-done`, and remove `open` (progress bar and sidebar step count
+   sync automatically).
 
 ### Section 7: Verification
 
@@ -204,14 +220,24 @@ If you notice yourself thinking any of the following, **stop**, update the HTML 
 
 - *"Let me just scaffold the struct / write a quick stub in `src/` while we discuss Pass 1."* → Zero production
   code in Pass 1.
+- *"Pass 1 is agreed, I'll start coding Step 1 right away and add the HTML Build Tracker later."* → Populate the
+  detailed **Chunk Plan** in Section 6 of the HTML workbench and get approval before writing any code.
+- *"All of this struct is ~100 lines, I'll implement it in one step."* → Split into focused `~40–60` line chunks
+  (one behavior or mechanism per chunk) and stop after each chunk.
+- *"This `catch_unwind` / helper thread / `mpsc::recv_timeout` / fallback branch is just an internal detail."* →
+  Show a Pre-Code **Mechanism Sketch** in the Step card (and options in Section 5 if alternatives exist) before
+  writing code — never throw unexplained mechanics at the user.
+- *"We paused for reviews or renames, so we're out of the HTML Build Tracker loop now."* → Update the active Step
+  card in HTML after every code chunk even in long or compacted sessions.
 - *"I'll pick a sensible temporary default (`5s`, `3` retries) with a TODO."* → Every default/limit is a stop
   trigger (`decision-triggers.md`).
 - *"The user said 'just implement it, the retry part is routine'."* → Ask once whether to opt out of `code-buddy`;
   stay in `code-buddy` until explicitly confirmed.
 - *"This edge case isn't in Section 3, I'll handle it defensively while I'm here."* → Stop, add a `Proposed`
   failure card in Section 3 (or decision in Section 5), and wait.
-- *"I already know skeptic rules, I'll skip loading the stage files."* → Load the mapped `skeptic-*` files from
-  `writing-with-skeptic.md` and cite them on the page.
+- *"I already know skeptic rules (or read them before compaction), I'll skip reading the files."* → Re-read every
+  mapped `skeptic-*` `SKILL.md` and `references/*.md` (including examples) from disk (`writing-with-skeptic.md`)
+  and cite the exact files loaded.
 - *"A failing check needs a slightly different signature; I'll adjust it and mention it after."* → Stop and surface
   the options in Section 5.
 

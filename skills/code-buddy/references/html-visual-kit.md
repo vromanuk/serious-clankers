@@ -10,7 +10,7 @@
 - [4. Scenario Cards: Happy Path, Domain Grouping & Failure Cases](#4-scenario-cards-happy-path-domain-grouping--failure-cases)
 - [5. Public Contract Black-Box Table](#5-public-contract-black-box-table)
 - [6. Visual-First Decision Card (Open & Settled)](#6-visual-first-decision-card-open--settled)
-- [7. Live Build Tracker Step Card](#7-live-build-tracker-step-card)
+- [7. Live Build Tracker (Chunk Plan, Pre-Code Preview & Step Cards)](#7-live-build-tracker-chunk-plan-pre-code-preview--step-cards)
 - [8. Verification (Scenario Coverage Matrix & Skeptic Review)](#8-verification-scenario-coverage-matrix--skeptic-review)
 - [Validation checklist](#validation-checklist)
 
@@ -217,13 +217,15 @@ Place a compact **Decision Queue** table at the top of Section 5 when multiple d
 
 ---
 
-## 7. Live Build Tracker Step Card
+## 7. Live Build Tracker (Chunk Plan, Pre-Code Preview & Step Cards)
 
-The progress bar and topbar `Steps` pill read `#build-tracker details.item-card` and `data-step-status="done"` (or `.badge-done`):
+The progress bar and sidebar step count read `#build-tracker details.item-card` and `data-step-status="done"` (or `.badge-done`). Structure `<!-- SLOT:BUILD_TRACKER -->` in three beats:
 
-- **Active step:** `details.item-card` with `id="step-<n>"`, `data-step-status="active"`, and `open`.
+- **Step 0 — Chunk Plan table (before writing any code):** a `.data-table` with columns `Step | Mechanism / scenario | Files | Non-obvious internals | Commit boundary`. Size each chunk to one cohesive behavior or mechanism (`~40–60` lines), never cramming an entire crate or struct into one step. Wait for user approval on the plan before coding Step 1.
+- **Pre-Code Mechanism Preview (non-trivial chunks):** before writing code for a chunk with threads, channels, panic/unwind guards, timeout bridges, state machines, or degraded fallbacks, add a compact **Mechanism Sketch** (inline SVG or short flow inside the active Step card showing threads, ownership, timeouts, and failure branches) plus any internal choice to approve, and wait for `"Go"`. Trivial wiring chunks skip this beat.
+- **Active / Implemented Step card:** `details.item-card` with `id="step-<n>"`, `data-step-status="active"`, and `open`.
   - `<summary>` holds `.item-title-group` (`.badge.badge-active` "Step N · In Progress" + `.item-title`) and `.item-summary-note` (file path + test count).
-  - `.item-body` opens with a `.where-strip` locator (`.where-label` "Where we are", `.where-node` items with `.is-current` on the active piece, separated by `.where-arrow`), followed by loaded `skeptic-*` stages, tests mapped to agreed scenarios, a `<pre><code>` snippet, **How it works (key invariants)** bullets, **Branches without a matching scenario**, **Small choices made without asking**, and actual **Checks** output (`fmt`, `clippy`, `test`).
+  - `.item-body` opens with a `.where-strip` locator (`.where-label` "Where we are", `.where-node` items with `.is-current` on the active piece, separated by `.where-arrow`), the Mechanism Sketch (if non-trivial), exact `skeptic-*` reference files read from disk and what each shaped, tests mapped to agreed scenarios, syntax-highlighted `<pre><code class="lang-...">` snippet, **How it works (key invariants)** bullets, **Branches without a matching scenario**, **Small choices made without asking**, and actual **Checks** output (`fmt`, `clippy`, `test`).
 - **Completed step:** switch `data-step-status="active"` → `"done"`, remove `open`, and swap the summary badge to `.badge-done`.
 
 ---
@@ -249,4 +251,5 @@ Use in **Section 7** once all build steps finish:
 - [ ] Every C4 and Sequence diagram follows [Visual vocabulary](#visual-vocabulary-shapes-and-colors): shape encodes component kind consistently across diagrams, semantic state colors mark `Existing`/`Modified`/`New`/`Risk`/`External`, and `<marker>` IDs are unique per SVG with stroke-matched arrowheads (including open async markers).
 - [ ] Section 3 opens with the Scenario Coverage Table linking to every card below; only the Happy Path and newly added unreviewed cards start `open`. Every Sequence diagram follows the § 3 recipe: distinct paired group lanes with contrasting participant boxes, lane-matched lifelines, plain monospace step numbers, descriptive verb-phrase step labels with concrete context/payloads (zero bare arrows or bare protocol names), white backing behind every label crossing a lifeline, phase dividers on multi-phase flows, and red/green bands on diverging/handling steps (or a 4-column flow table for linear pipelines).
 - [ ] Every Section 5 Decision Card leads with the Recommendation, includes a visual ownership/flow comparison and compact Trade-off Matrix (with `Worse when` and `Change later`), and keeps `Skeptic rules checked` in a collapsed footer.
+- [ ] In Pass 2, Section 6 opens with an approved Chunk Plan (`~40–60` lines per chunk, one mechanism/scenario each), non-trivial chunks show a Pre-Code Mechanism Sketch before coding, and every finished chunk updates its HTML Step card with the exact `skeptic-*` reference files read from disk.
 - [ ] Prose follows `references/first-principles-and-prose.md` (literal technical prose).
